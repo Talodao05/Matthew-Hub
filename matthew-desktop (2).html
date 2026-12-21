@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MATTHEW DESKTOP</title>
+<style>
+:root{color-scheme:dark;--fg:#f3f3f3;--muted:#a0a0a0;--panel:rgba(20,20,20,.88);--line:rgba(255,255,255,.13)}
+*{box-sizing:border-box}body{margin:0;height:100vh;overflow:hidden;background:#080808;color:var(--fg);font:14px Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+.wall{position:fixed;inset:0;background:radial-gradient(ellipse at 70% 20%,#292929 0,transparent 38%),radial-gradient(ellipse at 15% 85%,#1b1b1b 0,transparent 35%),linear-gradient(135deg,#090909,#151515 55%,#050505);z-index:-1}
+.top{height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 17px;background:rgba(0,0,0,.42);backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.06);font-size:12px}
+.brand{font-weight:750;letter-spacing:1.8px}.topright{display:flex;gap:16px;color:#c8c8c8}
+.desktop{height:calc(100vh - 38px);padding:26px;display:grid;grid-template-columns:repeat(auto-fill,88px);grid-auto-rows:104px;align-content:start;gap:12px}
+.tile{width:88px;height:100px;border:1px solid transparent;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;user-select:none;text-align:center;padding:7px;transition:.15s}
+.tile:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.09)}.tile:active{transform:scale(.96)}
+.ico{height:53px;width:53px;border-radius:15px;background:linear-gradient(145deg,#343434,#171717);border:1px solid rgba(255,255,255,.13);display:grid;place-items:center;font-size:25px;box-shadow:0 8px 24px #0005}
+.tile span{font-size:11px;line-height:1.25;text-shadow:0 1px 4px #000;max-width:80px;overflow-wrap:anywhere}
+.dockwrap{position:fixed;bottom:17px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px)}
+.dock{display:flex;align-items:center;gap:9px;padding:9px 13px;border-radius:19px;background:rgba(25,25,25,.75);border:1px solid var(--line);backdrop-filter:blur(22px);box-shadow:0 12px 45px #0008}
+.dock button{width:43px;height:43px;border:0;border-radius:12px;background:#333;color:white;font-size:20px;cursor:pointer}.dock button:hover{background:#505050}
+.menu{position:fixed;display:none;z-index:10;min-width:190px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(20px);box-shadow:0 15px 45px #0009}
+.menu button{display:block;width:100%;padding:10px 12px;text-align:left;background:none;border:0;border-radius:7px;color:white;cursor:pointer}.menu button:hover{background:#ffffff16}
+.modalback{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:18px;z-index:20}
+.modal{width:min(460px,100%);padding:22px;border-radius:18px;background:#171717;border:1px solid var(--line);box-shadow:0 20px 80px #000b}
+h2{font-size:17px;margin:0 0 8px}.desc{font-size:12px;color:var(--muted);line-height:1.5;margin:0 0 17px}
+label{display:block;font-size:12px;color:#bbb;margin:12px 0 6px}input{width:100%;padding:11px 12px;border-radius:9px;border:1px solid #444;background:#0c0c0c;color:white;outline:none}input:focus{border-color:#999}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:19px}.actions button{padding:10px 14px;border-radius:9px;border:1px solid #444;background:#292929;color:white;cursor:pointer}.actions .primary{background:#eee;color:#111;border-color:#eee;font-weight:650}
+.status{position:fixed;bottom:91px;left:50%;transform:translateX(-50%);font-size:11px;color:#bbb;background:#111b;padding:7px 11px;border:1px solid #ffffff16;border-radius:20px;backdrop-filter:blur(10px);white-space:nowrap}
+.empty{grid-column:1/-1;color:#aaa;max-width:430px;padding:20px;background:#1119;border:1px solid #ffffff12;border-radius:14px;line-height:1.6}
+@media(max-width:600px){.desktop{padding:16px;grid-template-columns:repeat(auto-fill,76px);grid-auto-rows:92px;gap:7px}.tile{width:76px;height:88px}.ico{width:47px;height:47px}.topright{gap:8px}.status{bottom:84px}}
+</style>
+</head>
+<body>
+<div class="wall"></div>
+<header class="top"><div class="brand">MATTHEW DESKTOP</div><div class="topright"><span id="syncLabel">НЕ СИНХРОНИЗИРОВАНО</span><span id="clock">--:--</span></div></header>
+<main class="desktop" id="desktop"></main>
+<div class="status" id="status">Открой настройки и укажи GitHub-репозиторий</div>
+<div class="dockwrap"><nav class="dock">
+<button title="Синхронизировать" id="syncBtn">↻</button><button title="Настройки" id="settingsBtn">⚙</button><button title="GitHub" id="githubBtn">⌘</button>
+</nav></div>
+<div class="menu" id="menu"><button id="openMenu">Открыть</button><button id="visitMenu">Открыть сайт проекта</button><button id="removeMenu">Скрыть с рабочего стола</button></div>
+<div class="modalback" id="modalback"><section class="modal">
+<h2>Настройки синхронизации</h2>
+<p class="desc">Укажи публичный GitHub-репозиторий. Внутри папки <b>projects</b> создай отдельную папку для каждого проекта и положи туда <b>index.html</b>. Рабочий стол найдёт такие папки автоматически. Файл project.json необязателен — он нужен только для своего названия и значка.</p>
+<label>Владелец GitHub (username)</label><input id="owner" placeholder="например, matthew">
+<label>Название репозитория</label><input id="repo" placeholder="например, matthew-projects">
+<label>Интервал проверки, минут</label><input id="interval" type="number" min="1" max="60" value="5">
+<div class="actions"><button id="closeModal">Отмена</button><button class="primary" id="saveSettings">Сохранить и синхронизировать</button></div>
+</section></div>
+<script>
+const $=id=>document.getElementById(id);
+let config=JSON.parse(localStorage.getItem('md_config')||'{}');
+let projects=[], selected=null, timer=null;
+const emojiFor={game:'🎮',music:'♫',app:'▣',web:'🌐',folder:'📁',default:'◈'};
+function setStatus(t){$('status').textContent=t}
+function updateClock(){ $('clock').textContent=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); }
+updateClock();setInterval(updateClock,15000);
+function render(){
+ const d=$('desktop');d.innerHTML='';
+ const hidden=JSON.parse(localStorage.getItem('md_hidden')||'[]');
+ const visible=projects.filter(p=>!hidden.includes(p.id));
+ if(!visible.length){d.innerHTML='<div class="empty"><b>Рабочий стол пока пуст.</b><br>В GitHub-репозитории открой папку <code>projects</code>. Каждый проект должен лежать в отдельной папке и содержать <code>index.html</code>. Проверь настройки через ⚙ и нажми ↻.</div>';return}
+ visible.forEach(p=>{
+  const el=document.createElement('div');el.className='tile';el.draggable=true;el.dataset.id=p.id;
+  el.innerHTML=`<div class="ico">${p.icon||emojiFor[p.type]||emojiFor.default}</div><span></span>`;el.querySelector('span').textContent=p.name;
+  el.addEventListener('dblclick',()=>openProject(p));
+  el.addEventListener('contextmenu',e=>{e.preventDefault();selected=p;$('menu').style.display='block';$('menu').style.left=Math.min(e.clientX,innerWidth-205)+'px';$('menu').style.top=Math.min(e.clientY,innerHeight-150)+'px'});
+  el.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',p.id));
+  el.addEventListener('dragover',e=>e.preventDefault());
+  el.addEventListener('drop',e=>{e.preventDefault();const from=e.dataTransfer.getData('text/plain');if(from===p.id)return;const a=visible.findIndex(x=>x.id===from),b=visible.findIndex(x=>x.id===p.id);if(a<0||b<0)return;const moved=visible.splice(a,1)[0];visible.splice(b,0,moved);localStorage.setItem('md_order',JSON.stringify(visible.map(x=>x.id)));render()});
+  d.appendChild(el);
+ });
+}
+function openProject(p){if(p.url)window.open(p.url,'_blank','noopener');else alert('Для проекта не указан url в project.json')}
+async function sync(){
+ if(!config.owner||!config.repo){showSettings();return}
+ setStatus('Синхронизация с GitHub…');
+ try{
+  const api=`https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/contents/projects`;
+  const r=await fetch(api,{headers:{Accept:'application/vnd.github+json'}});
+  if(!r.ok)throw new Error(r.status===404?'Папка projects не найдена, репозиторий приватный или неверно указаны данные':`GitHub API: ${r.status}`);
+  const entries=await r.json();
+  if(!Array.isArray(entries))throw new Error('Не удалось прочитать папку projects');
+  const dirs=entries.filter(x=>x.type==='dir');const found=[];
+  const pagesBase=config.repo===`${config.owner}.github.io`
+    ? `https://${config.owner}.github.io`
+    : `https://${config.owner}.github.io/${config.repo}`;
+  for(const dir of dirs){
+   try{
+    const check=await fetch(`${api}/${encodeURIComponent(dir.name)}/index.html`,{headers:{Accept:'application/vnd.github+json'}});
+    if(!check.ok)continue;
+    const meta=await check.json();
+    if(meta.type!=='file')continue;
+    let name=dir.name.toUpperCase(),icon='◈',type='default',url=`${pagesBase}/projects/${encodeURIComponent(dir.name)}/`;
+    const metaRes=await fetch(`${api}/${encodeURIComponent(dir.name)}/project.json`,{headers:{Accept:'application/vnd.github+json'}});
+    if(metaRes.ok){
+      const m=await metaRes.json();
+      if(m.download_url){
+        const data=await (await fetch(m.download_url)).json();
+        name=data.name||name;icon=data.icon||icon;type=data.type||type;url=data.url||url;
+      }
+    }
+    found.push({id:dir.name,name,url,icon,type});
+   }catch(e){console.warn('Пропущена папка',dir.name,e)}
+  }
+  const order=JSON.parse(localStorage.getItem('md_order')||'[]');
+  found.sort((a,b)=>{const ai=order.indexOf(a.id),bi=order.indexOf(b.id);return (ai<0?999:ai)-(bi<0?999:bi)});
+  projects=found;render();$('syncLabel').textContent='СИНХРОНИЗИРОВАНО';setStatus(`Найдено проектов: ${found.length}. Проверено ${new Date().toLocaleTimeString('ru-RU')}`);
+ }catch(e){$('syncLabel').textContent='ОШИБКА СИНХРОНИЗАЦИИ';setStatus(e.message);console.error(e)}
+}
+function showSettings(){$('owner').value=config.owner||'';$('repo').value=config.repo||'';$('interval').value=config.interval||5;$('modalback').style.display='flex'}
+function hideSettings(){$('modalback').style.display='none'}
+$('settingsBtn').onclick=showSettings;$('syncBtn').onclick=sync;$('githubBtn').onclick=()=>window.open('https://github.com','_blank','noopener');
+$('closeModal').onclick=hideSettings;
+$('saveSettings').onclick=()=>{config={owner:$('owner').value.trim(),repo:$('repo').value.trim(),interval:Math.max(1,Math.min(60,Number($('interval').value)||5))};localStorage.setItem('md_config',JSON.stringify(config));hideSettings();sync();if(timer)clearInterval(timer);timer=setInterval(sync,config.interval*60000)};
+$('openMenu').onclick=()=>{if(selected)openProject(selected);$('menu').style.display='none'};
+$('visitMenu').onclick=()=>{if(selected)openProject(selected);$('menu').style.display='none'};
+$('removeMenu').onclick=()=>{if(selected){const h=JSON.parse(localStorage.getItem('md_hidden')||'[]');h.push(selected.id);localStorage.setItem('md_hidden',JSON.stringify([...new Set(h)]));render()}$('menu').style.display='none'};
+document.addEventListener('click',e=>{if(!$('menu').contains(e.target))$('menu').style.display='none'});
+$('modalback').addEventListener('click',e=>{if(e.target===$('modalback'))hideSettings()});
+if(config.owner&&config.repo){sync();timer=setInterval(sync,(config.interval||5)*60000)}else render();
+</script>
+</body>
+</html>
