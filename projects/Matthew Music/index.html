@@ -374,6 +374,7 @@ const DB_NAME='matthew-music-db', DB_VERSION=1, STORE='tracks';
 const KEY={playlists:'mm_playlists',history:'mm_history',session:'mm_last_session',volume:'mm_volume'};
 const ZAYCEV_BASE='https://zaycev.net/api/external';
 const HITMOZ_BASE='https://bakha.me/hitmoz';
+const MATTHEW_MUSIC_API_BASE=''; // Set to the deployed matthew-music-api origin.
 const ZAYCEV_TTL=25*60*1000;
 const FETCH_TIMEOUT=12000;
 const REPEAT_LABELS=['Повтор выключен','Повтор одного трека','Повтор всей очереди'];
@@ -400,6 +401,7 @@ const ephemeral=new Map();   // Zaycev tracks that are not in the library
 const objectUrls=new Map();  // track id -> blob URL (created once, revoked on delete)
 const zaycev={query:'',status:'idle',results:[],error:'',abort:null,timer:0,cache:new Map()};
 const hitmoz={query:'',status:'idle',results:[],error:'',abort:null,timer:0};
+const soundcloud={query:'',status:'idle',results:[],error:'',abort:null,timer:0};
 let playToken=0,saveTimer=0,toastTimer=0,lastSaveAt=0,sessionDirty=false,sidebarByHover=false;
 const hoverCapable=window.matchMedia('(hover:hover) and (pointer:fine)').matches;
 
@@ -455,6 +457,10 @@ function hitmozToTrack(song){
   const url=safeImg(song?.stream)||safeImg(song?.download);if(!url)return null;
   return{id:'hm_'+rawId,title:String(song.title||'Без названия'),artist:String(song.artist||'HitMoz'),album:'',duration:Number(song.seconds)||durToSec(song.duration),source:'hitmoz',hitmozId:rawId,url,cover:safeImg(song.cover),favorite:false,addedAt:Date.now()};
 }
+function soundcloudUrl(raw){try{const u=new URL(String(raw||''));return u.protocol==='https:'&&(u.hostname==='soundcloud.com'||u.hostname.endsWith('.soundcloud.com'))?u.href:''}catch{return''}}
+function soundcloudToTrack(item){const id=String(item?.id??'').trim();const permalink=soundcloudUrl(item?.permalink);if(!id||!permalink)return null;return{id:'sc_'+id,title:String(item.title||'Без названия'),artist:String(item.artist||'SoundCloud'),album:'',duration:Number(item.duration)||0,source:'soundcloud',soundcloudId:id,url:permalink,cover:safeImg(item.cover),favorite:false,addedAt:Date.now()}}
+function soundcloudSnapshot(t){return t?{id:t.id,soundcloudId:t.soundcloudId,title:t.title,artist:t.artist,duration:t.duration,url:t.url,cover:t.cover}:null}
+function rehydrateSoundcloudSnapshot(snap){if(!Array.isArray(snap))return;for(const m of snap){const t=soundcloudToTrack({id:m.soundcloudId,title:m.title,artist:m.artist,duration:m.duration,permalink:m.url,cover:m.cover});if(t&&!state.byId.has(t.id))ephemeral.set(t.id,t)}}
 function hitmozSnapshot(t){return t?{id:t.id,hitmozId:t.hitmozId,title:t.title,artist:t.artist,duration:t.duration,url:t.url,cover:t.cover}:null}
 function rehydrateHitmozSnapshot(snap){if(!Array.isArray(snap))return;for(const m of snap){const t=hitmozToTrack({id:m.hitmozId,title:m.title,artist:m.artist,seconds:m.duration,stream:m.url,cover:m.cover});if(t&&!state.byId.has(t.id))ephemeral.set(t.id,t)}}
 function zaycevToTrack(z){
@@ -479,7 +485,7 @@ function rehydrateSnapshot(snap){
   }
 }
 function pruneEphemeral(){
-  const keep=new Set([...state.queue,...zaycev.results.map(t=>t.id),...hitmoz.results.map(t=>t.id),...((state.session&&state.session.ids)||[])]);
+  const keep=new Set([...state.queue,...zaycev.results.map(t=>t.id),...hitmoz.results.map(t=>t.id),...soundcloud.results.map(t=>t.id),...((state.session&&state.session.ids)||[])]);
   for(const id of [...ephemeral.keys()])if(!keep.has(id))ephemeral.delete(id);
 }
 
@@ -581,6 +587,10 @@ function audioSource(t){
     return objectUrls.get(t.id);
   }
   if(t.source==='zaycev')return zaycevResolveUrl(t.zaycevId);
+  if(t.source==='soundcloud'){
+    if(!MATTHEW_MUSIC_API_BASE)throw new Error('Сначала укажи URL развёрнутого Matthew Music API');
+    return `${MATTHEW_MUSIC_API_BASE.replace(/\\/$/,'')}/soundcloud/stream/${encodeURIComponent(t.soundcloudId)}`;
+  }
   return t.url;
 }
 function revokeUrl(id){
@@ -632,6 +642,7 @@ function playContext(ids,{type='list',name='',startId=null}={}){
     type,name,ids:list.slice(),currentId:list[idx],currentTime:0,updatedAt:Date.now(),
     ...(type==='zaycev'?{snapshot:list.map(id=>pickMeta(getTrack(id)))}:{}),
     ...(type==='hitmoz'?{snapshot:list.map(id=>hitmozSnapshot(getTrack(id)))}:{}),
+    ...(type==='soundcloud'?{snapshot:list.map(id=>soundcloudSnapshot(getTrack(id)))}:{}),
   };
   saveSessionNow();
   startTrack(list[idx]);
@@ -641,6 +652,7 @@ async function resumeSession(){
   const s=state.session;
   if(s&&s.type==='zaycev')rehydrateSnapshot(s.snapshot);
   if(s&&s.type==='hitmoz')rehydrateHitmozSnapshot(s.snapshot);
+  if(s&&s.type==='soundcloud')rehydrateSoundcloudSnapshot(s.snapshot);
   let ids=[];
   if(s){
     ids=s.type==='library'?libraryOrder().map(t=>t.id):(s.ids||[]).filter(id=>getTrack(id));
@@ -952,6 +964,14 @@ function renderHitmozResults(){const box=$('hitmozResults');if(!box)return;switc
 function playHitmozResult(id){const list=hitmoz.results.map(t=>t.id);const t=getTrack(id);if(!t)return;playContext(list.includes(id)?list:[id],{type:'hitmoz',name:'HitMoz: '+(hitmoz.query||t.title),startId:id})}
 async function hitmozAddToLibrary(id){if(state.byId.has(id)){notify('Уже в библиотеке');return}const src=hitmoz.results.find(t=>t.id===id);if(!src){notify('Трек не найден в результатах');return}const t={...src,source:'hitmoz',addedAt:Date.now(),favorite:false};try{await dbWrite([{put:t}])}catch(err){console.warn(err);notify('Не удалось сохранить в библиотеку');return}setTracks([...state.tracks,t]);renderView();notify('Добавлено в библиотеку')}
 
+/* ================= SoundCloud ================= */
+async function soundcloudSearch(q,signal){if(!MATTHEW_MUSIC_API_BASE)throw new Error('Matthew Music API ещё не развёрнут');const url=`${MATTHEW_MUSIC_API_BASE.replace(/\\/$/,'')}/soundcloud/search?q=${encodeURIComponent(q)}&limit=24`;const r=await zfetch(url,{},signal);let data={};try{data=await r.json()}catch{}if(!r.ok)throw new Error(data.detail||'HTTP '+r.status);return(Array.isArray(data.tracks)?data.tracks:[]).map(soundcloudToTrack).filter(Boolean)}
+async function soundcloudSearchRun(raw){const q=String(raw||'').trim();clearTimeout(soundcloud.timer);soundcloud.query=q;if(soundcloud.abort){soundcloud.abort.abort();soundcloud.abort=null}if(q.length<2){soundcloud.status='idle';soundcloud.results=[];renderSoundcloudResults();pruneEphemeral();return}const ctrl=new AbortController();soundcloud.abort=ctrl;soundcloud.status='loading';renderSoundcloudResults();try{const list=await soundcloudSearch(q,ctrl.signal);if(soundcloud.abort!==ctrl)return;soundcloud.results=list;for(const t of list)ephemeral.set(t.id,t);soundcloud.status=list.length?'ok':'empty';pruneEphemeral()}catch(err){if(err.name==='AbortError'||soundcloud.abort!==ctrl)return;console.warn(err);soundcloud.results=[];soundcloud.status='error';soundcloud.error=err.message||'Ошибка сети'}finally{if(soundcloud.abort===ctrl)soundcloud.abort=null}renderSoundcloudResults()}
+function soundcloudTable(list){return `<div class="table-wrap"><table class="track-table"><thead><tr><th>#</th><th>Трек</th><th>Длительность</th><th>Источник</th><th></th></tr></thead><tbody>${list.map((t,i)=>{const inLib=state.byId.has(t.id);return `<tr data-scrow="${esc(t.id)}"><td class="num">${i+1}</td><td><div class="track-name">${coverHTML(t,'mini-cover')}<div class="track-text"><div class="track-primary">${esc(t.title)}</div><div class="track-secondary">${esc(t.artist)}</div></div></div></td><td class="col-dur">${fmt(t.duration)}</td><td><a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer" data-action="soundcloud-open">SoundCloud ↗</a></td><td class="actions">${inLib?`<span class="icon-btn liked" title="Уже в библиотеке">${ICON.check}</span>`:`<button class="icon-btn" data-action="soundcloud-add" data-id="${esc(t.id)}" title="В библиотеку" aria-label="Добавить в библиотеку">${ICON.plus}</button>`}</td></tr>`}).join('')}</tbody></table></div>`}
+function renderSoundcloudResults(){const box=$('soundcloudResults');if(!box)return;switch(soundcloud.status){case'loading':box.innerHTML=`<div class="skeleton-list">${'<div class="skeleton skeleton-row"></div>'.repeat(4)}</div>`;break;case'error':box.innerHTML=`<div class="notice notice-error"><span>Не удалось получить результаты SoundCloud. ${esc(soundcloud.error)}</span><button class="btn" data-action="soundcloud-retry">${ICON.retry}<span>Повторить</span></button></div>`;break;case'empty':box.innerHTML=emptyState('Ничего не найдено','Попробуй другой запрос.');break;case'ok':box.innerHTML=soundcloudTable(soundcloud.results);break;default:box.innerHTML='<p class="hint">Введи минимум два символа — результаты появятся сами.</p>'}}
+function playSoundcloudResult(id){const list=soundcloud.results.map(t=>t.id);const t=getTrack(id);if(!t)return;playContext(list.includes(id)?list:[id],{type:'soundcloud',name:'SoundCloud: '+(soundcloud.query||t.title),startId:id})}
+async function soundcloudAddToLibrary(id){if(state.byId.has(id)){notify('Уже в библиотеке');return}const src=soundcloud.results.find(t=>t.id===id);if(!src){notify('Трек не найден в результатах');return}const t={...src,source:'soundcloud',addedAt:Date.now(),favorite:false};try{await dbWrite([{put:t}])}catch(err){console.warn(err);notify('Не удалось сохранить в библиотеку');return}setTracks([...state.tracks,t]);renderView();notify('Добавлено в библиотеку')}
+
 /* ================= rendering ================= */
 const pageHead=(title,sub,actions='')=>`
   <header class="page-head">
@@ -1097,6 +1117,7 @@ function renderInternet(){
     </form>
     <div id="zaycevResults"></div></section>`;
   const hmCard=`<section class="card"><h2>Поиск в HitMoz</h2><form class="inline-form" data-form="hitmoz-search"><input id="hitmozQuery" name="q" type="search" placeholder="Исполнитель или трек…" autocomplete="off" value="${esc(hitmoz.query)}"><button class="btn btn-primary" type="submit">Найти</button></form><div id="hitmozResults"></div></section>`;
+  const scCard=`<section class="card"><h2>Поиск в SoundCloud</h2><p class="muted small">Публичные треки с доступным воспроизведением. Ссылка на оригинал SoundCloud есть в выдаче.</p><form class="inline-form" data-form="soundcloud-search"><input id="soundcloudQuery" name="q" type="search" placeholder="Исполнитель или трек…" autocomplete="off" value="${esc(soundcloud.query)}"><button class="btn btn-primary" type="submit">Найти</button></form><div id="soundcloudResults"></div></section>`;
   const all=libraryOrder().filter(t=>t.source==='url');
   const list=filterTracks(all);
   setVisible(list.map(t=>t.id),'list','Интернет-треки');
@@ -1104,7 +1125,7 @@ function renderInternet(){
   if(!all.length)body=emptyState('Пока пусто','Добавь ссылку на аудио выше — она появится здесь.');
   else if(!list.length)body=emptyState('Ничего не найдено','Попробуй другой запрос.');
   else body=trackTable(list);
-  return head+urlCard+pageCard+zyCard+hmCard+`<div class="section-head"><h2>Интернет-треки в библиотеке</h2></div>`+body;
+  return head+urlCard+pageCard+zyCard+hmCard+scCard+`<div class="section-head"><h2>Интернет-треки в библиотеке</h2></div>`+body;
 }
 function renderQueue(){
   const list=state.queue.map(getTrack).filter(Boolean);
@@ -1321,7 +1342,7 @@ function renderView(resetScroll=false){
   }
   updateNav();
   $('libraryCount').textContent=trackWord(state.tracks.length);
-  if(state.page==='internet'){renderZaycevResults();renderHitmozResults();}
+  if(state.page==='internet'){renderZaycevResults();renderHitmozResults();renderSoundcloudResults();}
   bindDropZone();
   const back=$('backBtn'),fwd=$('forwardBtn');
   if(back)back.disabled=state.stackPos<=0;
@@ -1610,6 +1631,9 @@ const actions={
   'zaycev-add':el=>zaycevAddToLibrary(Number(el.dataset.zid)),
   'hitmoz-add':el=>hitmozAddToLibrary(el.dataset.id),
   'hitmoz-retry':()=>hitmozSearchRun(hitmoz.query),
+  'soundcloud-add':el=>soundcloudAddToLibrary(el.dataset.id),
+  'soundcloud-retry':()=>soundcloudSearchRun(soundcloud.query),
+  'soundcloud-open':el=>{el.target='_blank';},
   'zaycev-retry':()=>zaycevSearchRun(zaycev.query),
   'add-parsed':el=>addUrlTrack(el.dataset.url),
   'modal-close':()=>closeModal(),
@@ -1631,6 +1655,7 @@ function onClick(e){
     if(fn)fn(el,e);
     return;
   }
+  const sr=e.target.closest('[data-scrow]');if(sr){playSoundcloudResult(sr.dataset.scrow);return}
   const hr=e.target.closest('[data-hrow]');if(hr){playHitmozResult(hr.dataset.hrow);return}
   const zr=e.target.closest('[data-zrow]');
   if(zr){playZaycevResult(Number(zr.dataset.zrow));return}
@@ -1643,6 +1668,7 @@ const formHandlers={
   'parse-page':f=>parsePage(new FormData(f).get('page')),
   'zaycev-search':f=>zaycevSearchRun(new FormData(f).get('q')),
   'hitmoz-search':f=>hitmozSearchRun(new FormData(f).get('q')),
+  'soundcloud-search':f=>soundcloudSearchRun(new FormData(f).get('q')),
   'edit-track':f=>saveTrackEdit(f),
   'new-playlist':f=>{
     const name=String(new FormData(f).get('name')||'').trim();
@@ -1683,6 +1709,7 @@ function onInput(e){
   const t=e.target;
   if(t.dataset&&t.dataset.songField){onSongField(t);return}
   if(t.id==='search'){state.search=t.value.trim().toLowerCase();renderView();return}
+  if(t.id==='soundcloudQuery'){clearTimeout(soundcloud.timer);soundcloud.query=t.value;soundcloud.timer=setTimeout(()=>soundcloudSearchRun(t.value),400);return}
   if(t.id==='hitmozQuery'){clearTimeout(hitmoz.timer);hitmoz.query=t.value;hitmoz.timer=setTimeout(()=>hitmozSearchRun(t.value),400);return}
   if(t.id==='zaycevQuery'){
     clearTimeout(zaycev.timer);
