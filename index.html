@@ -41,7 +41,7 @@ label{display:block;font-size:12px;color:#bbb;margin:12px 0 6px}input{width:100%
 <div class="menu" id="menu"><button id="openMenu">Открыть</button><button id="visitMenu">Открыть сайт проекта</button><button id="removeMenu">Скрыть с рабочего стола</button></div>
 <div class="modalback" id="modalback"><section class="modal">
 <h2>Настройки синхронизации</h2>
-<p class="desc">Укажи публичный GitHub-репозиторий. Внутри папки <b>projects</b> создай отдельную папку для каждого проекта и положи туда <b>index.html</b>. Рабочий стол найдёт такие папки автоматически. Файл project.json необязателен — он нужен только для своего названия и значка.</p>
+<p class="desc">Укажи публичный GitHub-репозиторий с файлом <b>projects/desktop.json</b>. В нём перечисляются проекты и пути к папкам, где лежат их <b>index.html</b>. Синхронизация читает манифест без GitHub API, поэтому не зависит от лимита запросов.</p>
 <label>Владелец GitHub (username)</label><input id="owner" placeholder="например, matthew">
 <label>Название репозитория</label><input id="repo" placeholder="например, matthew-projects">
 <label>Интервал проверки, минут</label><input id="interval" type="number" min="1" max="60" value="5">
@@ -76,33 +76,23 @@ async function sync(){
  if(!config.owner||!config.repo){showSettings();return}
  setStatus('Синхронизация с GitHub…');
  try{
-  const api=`https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/contents/projects`;
-  const r=await fetch(api,{headers:{Accept:'application/vnd.github+json'}});
-  if(!r.ok)throw new Error(r.status===404?'Папка projects не найдена, репозиторий приватный или неверно указаны данные':`GitHub API: ${r.status}`);
-  const entries=await r.json();
-  if(!Array.isArray(entries))throw new Error('Не удалось прочитать папку projects');
-  const dirs=entries.filter(x=>x.type==='dir');const found=[];
+  const manifestUrl=`https://raw.githubusercontent.com/${config.owner}/${config.repo}/main/projects/desktop.json`;
+  const r=await fetch(manifestUrl,{cache:'no-store'});
+  if(!r.ok)throw new Error(r.status===404?'Файл projects/desktop.json не найден':`Не удалось прочитать манифест: HTTP ${r.status}`);
+  const manifest=await r.json();
+  const entries=Array.isArray(manifest)?manifest:manifest.projects;
+  if(!Array.isArray(entries))throw new Error('В desktop.json должен быть список projects');
   const pagesBase=config.repo===`${config.owner}.github.io`
     ? `https://${config.owner}.github.io`
     : `https://${config.owner}.github.io/${config.repo}`;
-  for(const dir of dirs){
-   try{
-    const check=await fetch(`${api}/${encodeURIComponent(dir.name)}/index.html`,{headers:{Accept:'application/vnd.github+json'}});
-    if(!check.ok)continue;
-    const meta=await check.json();
-    if(meta.type!=='file')continue;
-    let name=dir.name.toUpperCase(),icon='◈',type='default',url=`${pagesBase}/projects/${encodeURIComponent(dir.name)}/`;
-    const metaRes=await fetch(`${api}/${encodeURIComponent(dir.name)}/project.json`,{headers:{Accept:'application/vnd.github+json'}});
-    if(metaRes.ok){
-      const m=await metaRes.json();
-      if(m.download_url){
-        const data=await (await fetch(m.download_url)).json();
-        name=data.name||name;icon=data.icon||icon;type=data.type||type;url=data.url||url;
-      }
-    }
-    found.push({id:dir.name,name,url,icon,type});
-   }catch(e){console.warn('Пропущена папка',dir.name,e)}
-  }
+  const found=entries.map(item=>{
+   if(!item||typeof item!=='object')return null;
+   const path=String(item.path||item.id||'').trim();
+   if(!path)return null;
+   const encodedPath=path.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+   const url=item.url||`${pagesBase}/projects/${encodedPath}/`;
+   return{id:String(item.id||path),name:String(item.name||path),url,icon:String(item.icon||emojiFor[item.type]||emojiFor.default),type:String(item.type||'default')};
+  }).filter(Boolean);
   const order=JSON.parse(localStorage.getItem('md_order')||'[]');
   found.sort((a,b)=>{const ai=order.indexOf(a.id),bi=order.indexOf(b.id);return (ai<0?999:ai)-(bi<0?999:bi)});
   projects=found;render();$('syncLabel').textContent='СИНХРОНИЗИРОВАНО';setStatus(`Найдено проектов: ${found.length}. Проверено ${new Date().toLocaleTimeString('ru-RU')}`);
