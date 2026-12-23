@@ -373,6 +373,7 @@ svg{display:block}
 const DB_NAME='matthew-music-db', DB_VERSION=1, STORE='tracks';
 const KEY={playlists:'mm_playlists',history:'mm_history',session:'mm_last_session',volume:'mm_volume'};
 const ZAYCEV_BASE='https://zaycev.net/api/external';
+const HITMOZ_BASE='https://bakha.me/hitmoz';
 const ZAYCEV_TTL=25*60*1000;
 const FETCH_TIMEOUT=12000;
 const REPEAT_LABELS=['Повтор выключен','Повтор одного трека','Повтор всей очереди'];
@@ -398,6 +399,7 @@ const state={
 const ephemeral=new Map();   // Zaycev tracks that are not in the library
 const objectUrls=new Map();  // track id -> blob URL (created once, revoked on delete)
 const zaycev={query:'',status:'idle',results:[],error:'',abort:null,timer:0,cache:new Map()};
+const hitmoz={query:'',status:'idle',results:[],error:'',abort:null,timer:0};
 let playToken=0,saveTimer=0,toastTimer=0,lastSaveAt=0,sessionDirty=false,sidebarByHover=false;
 const hoverCapable=window.matchMedia('(hover:hover) and (pointer:fine)').matches;
 
@@ -448,6 +450,13 @@ function filterTracks(list){
 }
 function setVisible(ids,type,name){state.visible={ids,type,name}}
 function pickMeta(t){return t?{id:t.id,zaycevId:normZyId(t.zaycevId),title:t.title,artist:t.artist,duration:t.duration,cover:t.cover}:null}
+function hitmozToTrack(song){
+  const rawId=String(song?.id??song?.download??'').trim();if(!rawId)return null;
+  const url=safeImg(song?.stream)||safeImg(song?.download);if(!url)return null;
+  return{id:'hm_'+rawId,title:String(song.title||'Без названия'),artist:String(song.artist||'HitMoz'),album:'',duration:Number(song.seconds)||durToSec(song.duration),source:'hitmoz',hitmozId:rawId,url,cover:safeImg(song.cover),favorite:false,addedAt:Date.now()};
+}
+function hitmozSnapshot(t){return t?{id:t.id,hitmozId:t.hitmozId,title:t.title,artist:t.artist,duration:t.duration,url:t.url,cover:t.cover}:null}
+function rehydrateHitmozSnapshot(snap){if(!Array.isArray(snap))return;for(const m of snap){const t=hitmozToTrack({id:m.hitmozId,title:m.title,artist:m.artist,seconds:m.duration,stream:m.url,cover:m.cover});if(t&&!state.byId.has(t.id))ephemeral.set(t.id,t)}}
 function zaycevToTrack(z){
   const zid=normZyId(z.zaycevId??z.id);
   if(zid==null)return null;
@@ -470,7 +479,7 @@ function rehydrateSnapshot(snap){
   }
 }
 function pruneEphemeral(){
-  const keep=new Set([...state.queue,...zaycev.results.map(t=>t.id),...((state.session&&state.session.ids)||[])]);
+  const keep=new Set([...state.queue,...zaycev.results.map(t=>t.id),...hitmoz.results.map(t=>t.id),...((state.session&&state.session.ids)||[])]);
   for(const id of [...ephemeral.keys()])if(!keep.has(id))ephemeral.delete(id);
 }
 
@@ -622,6 +631,7 @@ function playContext(ids,{type='list',name='',startId=null}={}){
   state.session={
     type,name,ids:list.slice(),currentId:list[idx],currentTime:0,updatedAt:Date.now(),
     ...(type==='zaycev'?{snapshot:list.map(id=>pickMeta(getTrack(id)))}:{}),
+    ...(type==='hitmoz'?{snapshot:list.map(id=>hitmozSnapshot(getTrack(id)))}:{}),
   };
   saveSessionNow();
   startTrack(list[idx]);
@@ -630,6 +640,7 @@ function playContext(ids,{type='list',name='',startId=null}={}){
 async function resumeSession(){
   const s=state.session;
   if(s&&s.type==='zaycev')rehydrateSnapshot(s.snapshot);
+  if(s&&s.type==='hitmoz')rehydrateHitmozSnapshot(s.snapshot);
   let ids=[];
   if(s){
     ids=s.type==='library'?libraryOrder().map(t=>t.id):(s.ids||[]).filter(id=>getTrack(id));
@@ -689,7 +700,7 @@ function playRow(id){
   else playContext([id],{type:'list',name:getTrack(id)?.title||'Трек',startId:id});
 }
 function homePlay(){
-  if(!state.tracks.length&&!(state.session&&state.session.type==='zaycev')){$('fileInput').click();return}
+  if(!state.tracks.length&&!(state.session&&['zaycev','hitmoz'].includes(state.session.type))){$('fileInput').click();return}
   togglePlay();
 }
 function seekBy(sec){
@@ -766,7 +777,7 @@ function updateHomeUI(){
   $('homeTitle').textContent=t?t.title:'';
   $('homeCover').innerHTML=coverImg(t)||ICON.music;
   const hp=$('homePlay');
-  const needsFile=!hasTracks&&!(state.session&&state.session.type==='zaycev');
+  const needsFile=!hasTracks&&!(state.session&&['zaycev','hitmoz'].includes(state.session.type));
   hp.innerHTML=needsFile?ICON.plus:playing?ICON.pause:ICON.play;
   hp.setAttribute('aria-label',needsFile?'Добавить музыку':playing?'Пауза':'Воспроизвести');
   $('homeShuffle').classList.toggle('active',state.shuffle);
@@ -933,6 +944,14 @@ async function zaycevAddToLibrary(zid){
   notify('Добавлено в библиотеку');
 }
 
+/* ================= HitMoz ================= */
+async function hitmozSearch(q,signal){const url=`${HITMOZ_BASE}/search?q=${encodeURIComponent(q)}&limit=24`;const r=await zfetch(url,{},signal);if(!r.ok)throw new Error('HTTP '+r.status);const data=await r.json();if(data?.success===false)throw new Error(data.error||'HitMoz отклонил запрос');return(Array.isArray(data?.songs)?data.songs:[]).map(hitmozToTrack).filter(Boolean)}
+async function hitmozSearchRun(raw){const q=String(raw||'').trim();clearTimeout(hitmoz.timer);hitmoz.query=q;if(hitmoz.abort){hitmoz.abort.abort();hitmoz.abort=null}if(q.length<2){hitmoz.status='idle';hitmoz.results=[];renderHitmozResults();pruneEphemeral();return}const ctrl=new AbortController();hitmoz.abort=ctrl;hitmoz.status='loading';renderHitmozResults();try{const list=await hitmozSearch(q,ctrl.signal);if(hitmoz.abort!==ctrl)return;hitmoz.results=list;for(const t of list)ephemeral.set(t.id,t);hitmoz.status=list.length?'ok':'empty';pruneEphemeral()}catch(err){if(err.name==='AbortError'||hitmoz.abort!==ctrl)return;console.warn(err);hitmoz.results=[];hitmoz.status='error';hitmoz.error=err.message||'Ошибка сети'}finally{if(hitmoz.abort===ctrl)hitmoz.abort=null}renderHitmozResults()}
+function hitmozTable(list){return `<div class="table-wrap"><table class="track-table"><thead><tr><th>#</th><th>Трек</th><th>Длительность</th><th></th></tr></thead><tbody>${list.map((t,i)=>{const inLib=state.byId.has(t.id);return `<tr data-hrow="${esc(t.id)}"><td class="num">${i+1}</td><td><div class="track-name">${coverHTML(t,'mini-cover')}<div class="track-text"><div class="track-primary">${esc(t.title)}</div><div class="track-secondary">${esc(t.artist)}</div></div></div></td><td class="col-dur">${fmt(t.duration)}</td><td class="actions">${inLib?`<span class="icon-btn liked" title="Уже в библиотеке">${ICON.check}</span>`:`<button class="icon-btn" data-action="hitmoz-add" data-id="${esc(t.id)}" title="В библиотеку" aria-label="Добавить в библиотеку">${ICON.plus}</button>`}</td></tr>`}).join('')}</tbody></table></div>`}
+function renderHitmozResults(){const box=$('hitmozResults');if(!box)return;switch(hitmoz.status){case'loading':box.innerHTML=`<div class="skeleton-list">${'<div class="skeleton skeleton-row"></div>'.repeat(4)}</div>`;break;case'error':box.innerHTML=`<div class="notice notice-error"><span>Не удалось получить результаты HitMoz. ${esc(hitmoz.error)}</span><button class="btn" data-action="hitmoz-retry">${ICON.retry}<span>Повторить</span></button></div>`;break;case'empty':box.innerHTML=emptyState('Ничего не найдено','Попробуй другой запрос.');break;case'ok':box.innerHTML=hitmozTable(hitmoz.results);break;default:box.innerHTML='<p class="hint">Введи минимум два символа — результаты появятся сами.</p>'}}
+function playHitmozResult(id){const list=hitmoz.results.map(t=>t.id);const t=getTrack(id);if(!t)return;playContext(list.includes(id)?list:[id],{type:'hitmoz',name:'HitMoz: '+(hitmoz.query||t.title),startId:id})}
+async function hitmozAddToLibrary(id){if(state.byId.has(id)){notify('Уже в библиотеке');return}const src=hitmoz.results.find(t=>t.id===id);if(!src){notify('Трек не найден в результатах');return}const t={...src,source:'hitmoz',addedAt:Date.now(),favorite:false};try{await dbWrite([{put:t}])}catch(err){console.warn(err);notify('Не удалось сохранить в библиотеку');return}setTracks([...state.tracks,t]);renderView();notify('Добавлено в библиотеку')}
+
 /* ================= rendering ================= */
 const pageHead=(title,sub,actions='')=>`
   <header class="page-head">
@@ -1077,6 +1096,7 @@ function renderInternet(){
       <button class="btn btn-primary" type="submit">Найти</button>
     </form>
     <div id="zaycevResults"></div></section>`;
+  const hmCard=`<section class="card"><h2>Поиск в HitMoz</h2><form class="inline-form" data-form="hitmoz-search"><input id="hitmozQuery" name="q" type="search" placeholder="Исполнитель или трек…" autocomplete="off" value="${esc(hitmoz.query)}"><button class="btn btn-primary" type="submit">Найти</button></form><div id="hitmozResults"></div></section>`;
   const all=libraryOrder().filter(t=>t.source==='url');
   const list=filterTracks(all);
   setVisible(list.map(t=>t.id),'list','Интернет-треки');
@@ -1084,7 +1104,7 @@ function renderInternet(){
   if(!all.length)body=emptyState('Пока пусто','Добавь ссылку на аудио выше — она появится здесь.');
   else if(!list.length)body=emptyState('Ничего не найдено','Попробуй другой запрос.');
   else body=trackTable(list);
-  return head+urlCard+pageCard+zyCard+`<div class="section-head"><h2>Интернет-треки в библиотеке</h2></div>`+body;
+  return head+urlCard+pageCard+zyCard+hmCard+`<div class="section-head"><h2>Интернет-треки в библиотеке</h2></div>`+body;
 }
 function renderQueue(){
   const list=state.queue.map(getTrack).filter(Boolean);
@@ -1301,7 +1321,7 @@ function renderView(resetScroll=false){
   }
   updateNav();
   $('libraryCount').textContent=trackWord(state.tracks.length);
-  if(state.page==='internet')renderZaycevResults();
+  if(state.page==='internet'){renderZaycevResults();renderHitmozResults();}
   bindDropZone();
   const back=$('backBtn'),fwd=$('forwardBtn');
   if(back)back.disabled=state.stackPos<=0;
@@ -1588,6 +1608,8 @@ const actions={
   'delete-track':el=>deleteTrack(el.dataset.id),
   'clear-queue':()=>clearQueue(),
   'zaycev-add':el=>zaycevAddToLibrary(Number(el.dataset.zid)),
+  'hitmoz-add':el=>hitmozAddToLibrary(el.dataset.id),
+  'hitmoz-retry':()=>hitmozSearchRun(hitmoz.query),
   'zaycev-retry':()=>zaycevSearchRun(zaycev.query),
   'add-parsed':el=>addUrlTrack(el.dataset.url),
   'modal-close':()=>closeModal(),
@@ -1609,6 +1631,7 @@ function onClick(e){
     if(fn)fn(el,e);
     return;
   }
+  const hr=e.target.closest('[data-hrow]');if(hr){playHitmozResult(hr.dataset.hrow);return}
   const zr=e.target.closest('[data-zrow]');
   if(zr){playZaycevResult(Number(zr.dataset.zrow));return}
   const row=e.target.closest('[data-row]');
@@ -1619,6 +1642,7 @@ const formHandlers={
   'add-url':f=>addUrlTrack(new FormData(f).get('url')),
   'parse-page':f=>parsePage(new FormData(f).get('page')),
   'zaycev-search':f=>zaycevSearchRun(new FormData(f).get('q')),
+  'hitmoz-search':f=>hitmozSearchRun(new FormData(f).get('q')),
   'edit-track':f=>saveTrackEdit(f),
   'new-playlist':f=>{
     const name=String(new FormData(f).get('name')||'').trim();
@@ -1659,6 +1683,7 @@ function onInput(e){
   const t=e.target;
   if(t.dataset&&t.dataset.songField){onSongField(t);return}
   if(t.id==='search'){state.search=t.value.trim().toLowerCase();renderView();return}
+  if(t.id==='hitmozQuery'){clearTimeout(hitmoz.timer);hitmoz.query=t.value;hitmoz.timer=setTimeout(()=>hitmozSearchRun(t.value),400);return}
   if(t.id==='zaycevQuery'){
     clearTimeout(zaycev.timer);
     zaycev.query=t.value;
