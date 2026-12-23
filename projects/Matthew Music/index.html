@@ -78,7 +78,7 @@ svg{display:block}
 /* ---------- headings & blocks ---------- */
 .page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:4px 0 22px;flex-wrap:wrap}
 .eyebrow{font-size:10px;letter-spacing:1.8px;color:var(--accent);font-weight:750;margin-bottom:6px}
-.page-head h1{font-size:28px;letter-spacing:-.7px;margin:0;font-weight:750;line-height:1.15}
+.artist-link{color:inherit;text-decoration:none;cursor:pointer}.artist-link:hover{color:var(--accent)}.artist-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:12px 0 24px}.artist-album{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;min-height:84px}.artist-song{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}.artist-song:last-child{border-bottom:0}.artist-song a{color:var(--text);font-weight:650;text-decoration:none}.artist-song a:hover{color:var(--accent)}.artist-sub{font-size:12px;color:var(--muted)}.artist-link-btn{border:0;background:none;color:inherit;padding:0;text-align:left;font:inherit;cursor:pointer}.page-head h1{font-size:28px;letter-spacing:-.7px;margin:0;font-weight:750;line-height:1.15}
 .sub{color:var(--muted);font-size:13px;margin-top:6px}
 .head-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .toolbar{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
@@ -743,16 +743,16 @@ function updatePlayerUI(){
   const t=state.currentId?getTrack(state.currentId):null;
   const playing=!!t&&!audio.paused;
   $('nowTitle').textContent=t?t.title:'Ничего не играет';
-  $('nowArtist').textContent=t?(t.artist||'Неизвестный исполнитель'):'Выбери трек, чтобы начать';
+  $('nowArtist').innerHTML=t?artistButton(t.artist):'Выбери трек, чтобы начать';
   $('nowCover').innerHTML=coverImg(t)||ICON.music;
   const pb=$('playBtn');
   pb.innerHTML=playing?ICON.pause:ICON.play;
   pb.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');
   const like=$('likeCurrent');
   const inLib=!!t&&state.byId.has(t.id);
-  like.innerHTML=t?.favorite?ICON.heartFill:ICON.heart;
-  like.classList.toggle('liked',!!t?.favorite);
-  like.disabled=!inLib;
+  like.innerHTML=(state.byId.get(t?.id)?.favorite||t?.favorite)?ICON.heartFill:ICON.heart;
+  like.classList.toggle('liked',!!(state.byId.get(t?.id)?.favorite||t?.favorite));
+  like.disabled=!t;
   $('shuffleBtn').classList.toggle('active',state.shuffle);
   $('repeatBtn').classList.toggle('active',state.repeat>0);
   $('repeatBtn').title=REPEAT_LABELS[state.repeat];
@@ -769,7 +769,7 @@ function updateHomeUI(){
   const playing=!!t&&!audio.paused;
   const hasTracks=state.tracks.length>0;
   root.classList.toggle('is-active',!!t);
-  $('homeArtist').textContent=t?(t.artist||'Неизвестный исполнитель'):'';
+  $('homeArtist').innerHTML=t?artistButton(t.artist):'';
   const saved=t?state.byId.get(t.id):null;
   const homeLike=$('homeLike');
   homeLike.innerHTML=saved?.favorite?ICON.heartFill:ICON.heart;
@@ -863,6 +863,18 @@ function renderHitmozResults(){const box=$('hitmozResults');if(!box)return;switc
 function playHitmozResult(id){const list=hitmoz.results.map(t=>t.id);const t=getTrack(id);if(!t)return;playContext(list.includes(id)?list:[id],{type:'hitmoz',name:'HitMoz: '+(hitmoz.query||t.title),startId:id})}
 async function toggleHitmozFavorite(id){const saved=state.byId.get(id);if(saved){await toggleFavorite(id);return}const src=hitmoz.results.find(t=>t.id===id)||getTrack(id);if(!src){notify('Трек не найден');return}const track={...src,addedAt:Date.now(),favorite:true};try{await dbWrite([{put:track}])}catch(err){console.warn(err);notify('Не удалось добавить в избранное');return}setTracks([...state.tracks,track]);renderView();notify('Добавлено в избранное')}
 
+const GENIUS_ARTIST_URL='https://genius.com/artists/Arlekin-40-000';
+const geniusAlbums=[["unreleased demo 2024","Paul Calder & ARLEKIN 40 000","https://genius.com/albums/Paul-calder-and-arlekin-40-000/Unreleased-demo-2024","2026"],["The Bloody Excellence","KSA KSA KSA, ARLEKIN 40 000 & NOIRNOVEL","https://genius.com/albums/Ksa-ksa-ksa-arlekin-40-000-and-noirnovel/The-bloody-excellence","2026"],["FINANCIAL RELIGION","V1ALG0D & ARLEKIN 40 000","https://genius.com/albums/V1alg0d-and-arlekin-40-000/Financial-religion","2026"],["cathedral.exe","ARLEKIN 40 000 & TENOIA","https://genius.com/albums/Arlekin-40-000-and-tenoia/Cathedral-exe","2026"],["LIFE IS NOT IMMORTALITY","DECEASED44 & ARLEKIN 40 000","https://genius.com/albums/Deceased44-and-arlekin-40-000/Life-is-not-immortality","2026"],["HELL’S PARADISE 3","DATA404 & ARLEKIN 40 000","https://genius.com/albums/Data404-and-arlekin-40-000/Hells-paradise-3","2025"],["MONTANA","ARLEKIN 40 000 & ANONYMOUS EMBER","https://genius.com/albums/Arlekin-40-000-and-anonymous-ember/Montana","2024"],["03:14","ARLEKIN 40 000","https://genius.com/albums/Arlekin-40-000/03-14","2024"],["This Game Will Never End vol. 3","ARLEKIN 40 000","https://genius.com/albums/Arlekin-40-000/This-game-will-never-end-vol-3","2024"],["FROM LAUGHTER TO OBLIVION","ARLEKIN 40 000 & DATA404","https://genius.com/albums/Arlekin-40-000-and-data404/From-laughter-to-oblivion","2024"],["XMAS SWAG","ARLEKIN 40 000 & PAUL CALDER","https://genius.com/albums/Arlekin-40-000-and-paul-calder/Xmas-swag","2023"],["HELL’S PARADISE 2","DATA404 & ARLEKIN 40 000","https://genius.com/albums/Data404-and-arlekin-40-000/Hells-paradise-2","2023"],["HARLEQUIN FRIENDS LIFESTYLE MIX VOL. 1","DATA404 & ARLEKIN 40 000","https://genius.com/albums/Data404-and-arlekin-40-000/Harlequin-friends-lifestyle-mix-vol-1","2023"],["The Harlequin Chronicles","ARLEKIN 40 000","https://genius.com/albums/Arlekin-40-000/The-harlequin-chronicles","2023"],["Pleasure Worldwide 2D","ARLEKIN 40 000","https://genius.com/albums/Arlekin-40-000/Pleasure-worldwide-2d","2023"],["ALMIGHTY DESTINY","ARLEKIN 40 000","https://genius.com/albums/Arlekin-40-000/Almighty-destiny","2022"],["This Game Will Never End vol.2","ARLEKIN 40 000","https://genius.com/albums/Arlekin-40-000/This-game-will-never-end-vol-2","2022"],["HELL’S PARADISE","DATA404 & ARLEKIN 40 000","https://genius.com/albums/Data404-and-arlekin-40-000/Hells-paradise","2022"],["This Game Will Never End vol. 1","ARLEKIN 40 000","https://genius.com/albums/Arlekin-40-000/This-game-will-never-end-vol-1","2022"],["devil may cry 2!","ARLEKIN 40 000","https://genius.com/albums/Arlekin-40-000/Devil-may-cry-2","2022"],["devil may cry!","ARLEKIN 40 000","https://genius.com/albums/Arlekin-40-000/Devil-may-cry","2021"],["MESSIAH","ARLEKIN 40 000","https://genius.com/artists/Arlekin-40-000",""]];
+const geniusSongs=[["HOLY GRAIL CAVALLI","DATA404 & ARLEKIN 40 000","https://genius.com/Data404-and-arlekin-40-000-holy-grail-cavalli-lyrics"],["KAXАНТИП 2К22","ARLEKIN 40 000 & pharmacy (RUS)","https://genius.com/Arlekin-40-000-and-pharmacy-rus-kaxan-222-lyrics"],["FRIDAY 13TH","DATA404 & ARLEKIN 40 000","https://genius.com/Data404-and-arlekin-40-000-friday-13th-lyrics"],["IM FINE","DATA404 & ARLEKIN 40 000","https://genius.com/Data404-and-arlekin-40-000-im-fine-lyrics"],["EUROVISION","DATA404 & ARLEKIN 40 000","https://genius.com/Data404-and-arlekin-40-000-eurovision-lyrics"],["SwagFollowMyGain","AMNESIA (RUS) & ARLEKIN 40 000","https://genius.com/Amnesia-rus-and-arlekin-40-000-swagfollowmygain-lyrics"],["EVILSHIT","ARLEKIN 40 000 & DATA404","https://genius.com/Arlekin-40-000-and-data404-evilshit-lyrics"],["NightClub 3000","DATA404 & ARLEKIN 40 000","https://genius.com/Data404-and-arlekin-40-000-nightclub-3000-lyrics"],["DJ FLOW","ARLEKIN 40 000 & Anonymous Ember","https://genius.com/Arlekin-40-000-and-anonymous-ember-dj-flow-lyrics"],["In Da Dance","ARLEKIN 40 000","https://genius.com/Arlekin-40-000-in-da-dance-lyrics"],["PRESIDENT","ARLEKIN 40 000 & DATA404","https://genius.com/Arlekin-40-000-and-data404-president-lyrics"],["«Маленький принц»","ARLEKIN 40 000","https://genius.com/Arlekin-40-000-the-little-prince-lyrics"],["P2P","ARLEKIN 40 000, DATA404 & Lottery Billz","https://genius.com/Arlekin-40-000-data404-and-lottery-billz-p2p-lyrics"],["OBLIVION","ARLEKIN 40 000 & PHENO (RUS)","https://genius.com/Arlekin-40-000-and-pheno-rus-oblivion-lyrics"],["HELL’S PARADISE","DATA404 & ARLEKIN 40 000","https://genius.com/Data404-and-arlekin-40-000-hells-paradise-lyrics"],["DANCECOCACOLA","DATA404 & ARLEKIN 40 000","https://genius.com/Data404-and-arlekin-40-000-dancecocacola-lyrics"],["PHANTOM","DATA404 & ARLEKIN 40 000","https://genius.com/Data404-and-arlekin-40-000-phantom-lyrics"],["TROUBLES","DATA404, ARLEKIN 40 000, FiNNA (UKR) & 7wizard","https://genius.com/Data404-arlekin-40-000-finna-ukr-and-7wizard-troubles-lyrics"],["KINGDOM","DATA404 & ARLEKIN 40 000","https://genius.com/Data404-and-arlekin-40-000-kingdom-lyrics"]];
+function isArlekinArtist(name){return /arlekin/i.test(String(name||''))}
+function artistButton(name){return isArlekinArtist(name)?'<button class="artist-link-btn" data-action="open-artist">'+esc(name||'ARLEKIN 40 000')+'</button>':esc(name||'Неизвестный исполнитель')}
+function renderArtist(){
+ const bio='Смирнов Данил Андреевич — российский трэп-исполнитель из Краснокаменска, известный работами на SoundCloud и участием в объединении ARLEKIN MUSIC.';
+ const songRows=geniusSongs.map((s,i)=>'<div class="artist-song"><div><a href="'+esc(s[2])+'" target="_blank" rel="noopener noreferrer">'+esc(s[0])+'</a><div class="artist-sub">'+esc(s[1])+'</div></div><button class="btn" data-action="genius-play" data-index="'+i+'">Найти на HitMoz</button></div>').join('');
+ const albumCards=geniusAlbums.map(a=>'<a class="card artist-album" href="'+esc(a[2])+'" target="_blank" rel="noopener noreferrer"><strong>'+esc(a[0])+'</strong><span class="artist-sub">'+esc(a[1])+(a[3]?' · '+esc(a[3]):'')+'</span></a>').join('');
+ return pageHead('ARLEKIN 40 000','Профиль и дискография · данные Genius')+'<section class="card"><p>'+bio+'</p><p class="small muted">Профиль и полная дискография: <a href="'+GENIUS_ARTIST_URL+'" target="_blank" rel="noopener noreferrer">Genius</a>. На странице Genius указано 637 песен; ниже показаны популярные песни и альбомы.</p></section><h2>Песни</h2><section class="card">'+songRows+'</section><h2 style="margin-top:24px">Альбомы и релизы</h2><div class="artist-grid">'+albumCards+'</div>';
+}
+async function playGeniusSong(index){const s=geniusSongs[index];if(!s)return;try{const results=await hitmozSearch(s[0]);const normalize=x=>String(x||'').toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu,' ').trim();const title=normalize(s[0]);const matches=results.filter(t=>normalize(t.title)===title&&isArlekinArtist(t.artist));if(matches.length!==1){notify(matches.length?'Нашлось несколько совпадений — выбери трек через поиск HitMoz':'Точного совпадения на HitMoz не найдено');return}const t=matches[0];ephemeral.set(t.id,t);hitmoz.results=results;playContext(results.map(x=>x.id),{type:'hitmoz',name:'HitMoz: '+s[0],startId:t.id})}catch(err){notify('Не удалось проверить HitMoz: '+(err.message||'ошибка'))}}
 /* ================= rendering ================= */
 const pageHead=(title,sub,actions='')=>`
   <header class="page-head">
@@ -1193,6 +1205,7 @@ function renderView(resetScroll=false){
       case'playlists':v.innerHTML=renderPlaylists();break;
       case'playlist':v.innerHTML=renderPlaylistPage();break;
       case'search':v.innerHTML=renderSearch();break;
+       case'artist':v.innerHTML=renderArtist();break;
       case'queue':v.innerHTML=renderQueue();break;
       case'songs':v.innerHTML=renderSongs();break;
       case'song':v.innerHTML=renderSongEditor();break;
@@ -1432,7 +1445,7 @@ const actions={
   'shuffle':()=>toggleShuffle(),
   'repeat':()=>toggleRepeat(),
   'home-play':()=>homePlay(),
-  'like-current':()=>{if(state.currentId)toggleFavorite(state.currentId)},
+  'like-current':()=>{if(state.currentId)toggleHitmozFavorite(state.currentId)},
     'home-like':()=>{if(state.currentId)toggleHitmozFavorite(state.currentId)},
   'import':()=>$('fileInput').click(),
   'import-folder':()=>$('folderInput').click(),
@@ -1449,6 +1462,8 @@ const actions={
   'clear-queue':()=>clearQueue(),
     'hitmoz-favorite':el=>toggleHitmozFavorite(el.dataset.id),
   'hitmoz-retry':()=>hitmozSearchRun(hitmoz.query),
+   'open-artist':()=>navigate('artist'),
+   'genius-play':el=>playGeniusSong(Number(el.dataset.index)),
       'modal-close':()=>closeModal(),
   'new-song':()=>createSong(),
   'open-song':el=>navigate('song',{songId:el.dataset.id}),
