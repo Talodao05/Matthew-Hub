@@ -373,7 +373,7 @@ svg{display:block}
 const DB_NAME='matthew-music-db', DB_VERSION=1, STORE='tracks';
 const KEY={playlists:'mm_playlists',history:'mm_history',session:'mm_last_session',volume:'mm_volume'};
 const ZAYCEV_BASE='https://zaycev.net/api/external';
-const HITMOZ_BASE='https://bakha.me/hitmoz';
+const MATTHEW_MUSIC_API_BASE=''; // Set to the deployed matthew-music-api origin.
 const ZAYCEV_TTL=25*60*1000;
 const FETCH_TIMEOUT=12000;
 const REPEAT_LABELS=['Повтор выключен','Повтор одного трека','Повтор всей очереди'];
@@ -452,7 +452,7 @@ function setVisible(ids,type,name){state.visible={ids,type,name}}
 function pickMeta(t){return t?{id:t.id,zaycevId:normZyId(t.zaycevId),title:t.title,artist:t.artist,duration:t.duration,cover:t.cover}:null}
 function hitmozToTrack(song){
   const rawId=String(song?.id??song?.download??'').trim();if(!rawId)return null;
-  const url=safeImg(song?.stream)||safeImg(song?.download);if(!url)return null;
+  const media=safeImg(song?.stream)||safeImg(song?.download);if(!media||!MATTHEW_MUSIC_API_BASE)return null;const url=`${MATTHEW_MUSIC_API_BASE.replace(/\/$/,'')}/stream?url=${encodeURIComponent(media)}`;
   return{id:'hm_'+rawId,title:String(song.title||'Без названия'),artist:String(song.artist||'HitMoz'),album:'',duration:Number(song.seconds)||durToSec(song.duration),source:'hitmoz',hitmozId:rawId,url,cover:safeImg(song.cover),favorite:false,addedAt:Date.now()};
 }
 function hitmozSnapshot(t){return t?{id:t.id,hitmozId:t.hitmozId,title:t.title,artist:t.artist,duration:t.duration,url:t.url,cover:t.cover}:null}
@@ -945,10 +945,10 @@ async function zaycevAddToLibrary(zid){
 }
 
 /* ================= HitMoz ================= */
-async function hitmozSearch(q,signal){const url=`${HITMOZ_BASE}/search?q=${encodeURIComponent(q)}&limit=24`;const r=await zfetch(url,{},signal);if(!r.ok)throw new Error('HTTP '+r.status);const data=await r.json();if(data?.success===false)throw new Error(data.error||'HitMoz отклонил запрос');return(Array.isArray(data?.songs)?data.songs:[]).map(hitmozToTrack).filter(Boolean)}
+async function hitmozSearch(q,signal){if(!MATTHEW_MUSIC_API_BASE)throw new Error('Matthew Music API ещё не развёрнут');const url=`${MATTHEW_MUSIC_API_BASE.replace(/\/$/,'')}/hitmos/search?q=${encodeURIComponent(q)}&limit=24`;const r=await zfetch(url,{},signal);let data={};try{data=await r.json()}catch{}if(!r.ok)throw new Error(data.detail||'HTTP '+r.status);if(data?.success===false)throw new Error(data.error||'Hitmos.fm отклонил запрос');return(Array.isArray(data?.songs)?data.songs:[]).map(hitmozToTrack).filter(Boolean)}
 async function hitmozSearchRun(raw){const q=String(raw||'').trim();clearTimeout(hitmoz.timer);hitmoz.query=q;if(hitmoz.abort){hitmoz.abort.abort();hitmoz.abort=null}if(q.length<2){hitmoz.status='idle';hitmoz.results=[];renderHitmozResults();pruneEphemeral();return}const ctrl=new AbortController();hitmoz.abort=ctrl;hitmoz.status='loading';renderHitmozResults();try{const list=await hitmozSearch(q,ctrl.signal);if(hitmoz.abort!==ctrl)return;hitmoz.results=list;for(const t of list)ephemeral.set(t.id,t);hitmoz.status=list.length?'ok':'empty';pruneEphemeral()}catch(err){if(err.name==='AbortError'||hitmoz.abort!==ctrl)return;console.warn(err);hitmoz.results=[];hitmoz.status='error';hitmoz.error=err.message||'Ошибка сети'}finally{if(hitmoz.abort===ctrl)hitmoz.abort=null}renderHitmozResults()}
 function hitmozTable(list){return `<div class="table-wrap"><table class="track-table"><thead><tr><th>#</th><th>Трек</th><th>Длительность</th><th></th></tr></thead><tbody>${list.map((t,i)=>{const inLib=state.byId.has(t.id);return `<tr data-hrow="${esc(t.id)}"><td class="num">${i+1}</td><td><div class="track-name">${coverHTML(t,'mini-cover')}<div class="track-text"><div class="track-primary">${esc(t.title)}</div><div class="track-secondary">${esc(t.artist)}</div></div></div></td><td class="col-dur">${fmt(t.duration)}</td><td class="actions">${inLib?`<span class="icon-btn liked" title="Уже в библиотеке">${ICON.check}</span>`:`<button class="icon-btn" data-action="hitmoz-add" data-id="${esc(t.id)}" title="В библиотеку" aria-label="Добавить в библиотеку">${ICON.plus}</button>`}</td></tr>`}).join('')}</tbody></table></div>`}
-function renderHitmozResults(){const box=$('hitmozResults');if(!box)return;switch(hitmoz.status){case'loading':box.innerHTML=`<div class="skeleton-list">${'<div class="skeleton skeleton-row"></div>'.repeat(4)}</div>`;break;case'error':box.innerHTML=`<div class="notice notice-error"><span>Не удалось получить результаты HitMoz. ${esc(hitmoz.error)}</span><button class="btn" data-action="hitmoz-retry">${ICON.retry}<span>Повторить</span></button></div>`;break;case'empty':box.innerHTML=emptyState('Ничего не найдено','Попробуй другой запрос.');break;case'ok':box.innerHTML=hitmozTable(hitmoz.results);break;default:box.innerHTML='<p class="hint">Введи минимум два символа — результаты появятся сами.</p>'}}
+function renderHitmozResults(){const box=$('hitmozResults');if(!box)return;switch(hitmoz.status){case'loading':box.innerHTML=`<div class="skeleton-list">${'<div class="skeleton skeleton-row"></div>'.repeat(4)}</div>`;break;case'error':box.innerHTML=`<div class="notice notice-error"><span>Не удалось получить результаты Hitmos.fm. ${esc(hitmoz.error)}</span><button class="btn" data-action="hitmoz-retry">${ICON.retry}<span>Повторить</span></button></div>`;break;case'empty':box.innerHTML=emptyState('Ничего не найдено','Попробуй другой запрос.');break;case'ok':box.innerHTML=hitmozTable(hitmoz.results);break;default:box.innerHTML='<p class="hint">Введи минимум два символа — результаты появятся сами.</p>'}}
 function playHitmozResult(id){const list=hitmoz.results.map(t=>t.id);const t=getTrack(id);if(!t)return;playContext(list.includes(id)?list:[id],{type:'hitmoz',name:'HitMoz: '+(hitmoz.query||t.title),startId:id})}
 async function hitmozAddToLibrary(id){if(state.byId.has(id)){notify('Уже в библиотеке');return}const src=hitmoz.results.find(t=>t.id===id);if(!src){notify('Трек не найден в результатах');return}const t={...src,source:'hitmoz',addedAt:Date.now(),favorite:false};try{await dbWrite([{put:t}])}catch(err){console.warn(err);notify('Не удалось сохранить в библиотеку');return}setTracks([...state.tracks,t]);renderView();notify('Добавлено в библиотеку')}
 
@@ -1073,7 +1073,7 @@ function renderPlaylistPage(){
   return head+tb+(list.length?trackTable(list,{playlistId:p.id}):emptyState('Плейлист пуст','Добавь в него треки из библиотеки.'));
 }
 function renderInternet(){
-  const head=pageHead('Интернет','Прямые ссылки на аудио и поиск по Zaycev.net');
+  const head=pageHead('Интернет','Прямые ссылки на аудио и поиск по Zaycev.net и Hitmos.fm');
   const urlCard=`<section class="card">
     <h2>Добавить по ссылке</h2>
     <p class="muted small">Вставь прямую ссылку на аудиофайл, который открывается в браузере.</p>
@@ -1096,7 +1096,7 @@ function renderInternet(){
       <button class="btn btn-primary" type="submit">Найти</button>
     </form>
     <div id="zaycevResults"></div></section>`;
-  const hmCard=`<section class="card"><h2>Поиск в HitMoz</h2><form class="inline-form" data-form="hitmoz-search"><input id="hitmozQuery" name="q" type="search" placeholder="Исполнитель или трек…" autocomplete="off" value="${esc(hitmoz.query)}"><button class="btn btn-primary" type="submit">Найти</button></form><div id="hitmozResults"></div></section>`;
+  const hmCard=`<section class="card"><h2>Поиск в Hitmos.fm</h2><form class="inline-form" data-form="hitmoz-search"><input id="hitmozQuery" name="q" type="search" placeholder="Исполнитель или трек…" autocomplete="off" value="${esc(hitmoz.query)}"><button class="btn btn-primary" type="submit">Найти</button></form><div id="hitmozResults"></div></section>`;
   const all=libraryOrder().filter(t=>t.source==='url');
   const list=filterTracks(all);
   setVisible(list.map(t=>t.id),'list','Интернет-треки');
