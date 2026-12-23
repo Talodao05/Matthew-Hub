@@ -304,7 +304,7 @@ svg{display:block}
     <div class="nav-label">ТВОРЧЕСТВО</div>
     <button class="nav-btn" data-action="nav" data-page="songs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>Написание песни</button>
     <button class="nav-btn" data-action="import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>Импорт музыки</button>
-    <div class="side-foot">PERSONAL MUSIC SPACE<br><span id="libraryCount">0 треков</span><br><span class="app-version" title="Версия Matthew Music">Версия 1.0.4</span></div>
+    <div class="side-foot">PERSONAL MUSIC SPACE<br><span id="libraryCount">0 треков</span><br><span class="app-version" title="Версия Matthew Music">Версия 1.0.5</span></div>
   </aside>
 
   <main class="main" id="main">
@@ -450,11 +450,13 @@ function setVisible(ids,type,name){state.visible={ids,type,name}}
 function pickMeta(t){return t?{id:t.id,zaycevId:normZyId(t.zaycevId),title:t.title,artist:t.artist,duration:t.duration,cover:t.cover}:null}
 function hitmozToTrack(song){
   const rawId=String(song?.id??song?.download??'').trim();if(!rawId)return null;
-  const media=safeImg(song?.stream)||safeImg(song?.download);if(!media||!MATTHEW_MUSIC_API_BASE)return null;const url=`${MATTHEW_MUSIC_API_BASE.replace(/\/$/,'')}/stream?url=${encodeURIComponent(media)}`;
-  return{id:'hm_'+rawId,title:String(song.title||'Без названия'),artist:String(song.artist||'Hitmos.fm'),album:'',duration:Number(song.seconds)||durToSec(song.duration),source:'hitmoz',hitmozId:rawId,url,cover:safeImg(song.cover),favorite:false,addedAt:Date.now()};
+  let media=safeImg(song?.stream)||safeImg(song?.download);if(!media||!MATTHEW_MUSIC_API_BASE)return null;
+  try{const parsed=new URL(media);if(parsed.pathname.endsWith('/stream')&&parsed.searchParams.has('url'))media=parsed.searchParams.get('url')||media}catch{}
+  const url=MATTHEW_MUSIC_API_BASE.replace(/\/$/,'')+'/stream?url='+encodeURIComponent(media);
+  return{id:'hm_'+rawId,title:String(song.title||'Без названия'),artist:String(song.artist||'Hitmos.fm'),album:'',duration:Number(song.seconds)||durToSec(song.duration),source:'hitmoz',hitmozId:rawId,sourceUrl:media,url,cover:safeImg(song.cover),favorite:false,addedAt:Date.now()};
 }
-function hitmozSnapshot(t){return t?{id:t.id,hitmozId:t.hitmozId,title:t.title,artist:t.artist,duration:t.duration,url:t.url,cover:t.cover}:null}
-function rehydrateHitmozSnapshot(snap){if(!Array.isArray(snap))return;for(const m of snap){const t=hitmozToTrack({id:m.hitmozId,title:m.title,artist:m.artist,seconds:m.duration,stream:m.url,cover:m.cover});if(t&&!state.byId.has(t.id))ephemeral.set(t.id,t)}}
+function hitmozSnapshot(t){return t?{id:t.id,hitmozId:t.hitmozId,title:t.title,artist:t.artist,duration:t.duration,stream:t.sourceUrl||t.url,cover:t.cover}:null}
+function rehydrateHitmozSnapshot(snap){if(!Array.isArray(snap))return;for(const m of snap){const t=hitmozToTrack({id:m.hitmozId,title:m.title,artist:m.artist,seconds:m.duration,stream:m.stream||m.url,cover:m.cover});if(t&&!state.byId.has(t.id))ephemeral.set(t.id,t)}}
 function zaycevToTrack(z){
   const zid=normZyId(z.zaycevId??z.id);
   if(zid==null)return null;
