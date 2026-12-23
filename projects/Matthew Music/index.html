@@ -156,8 +156,6 @@ svg{display:block}
 
 /* ---------- home ---------- */
 .home{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:72px 20px 40px}
-.home-name{font-size:30px;font-weight:750;letter-spacing:-.6px;margin:0 0 40px;max-width:min(560px,88vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.1;transition:font-size .35s var(--ease),margin .35s var(--ease),color .25s,letter-spacing .35s}
-.home.is-active .home-name{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:18px}
 .home-cover{width:0;height:0;opacity:0;border-radius:14px;overflow:hidden;background:var(--surface-2);display:grid;place-items:center;color:#3c3c44;flex:none;transition:width .4s var(--ease),height .4s var(--ease),opacity .25s,margin .4s var(--ease)}
 .home-cover svg{width:56px;height:56px}
 .home-cover img{width:100%;height:100%;object-fit:cover}
@@ -165,7 +163,12 @@ svg{display:block}
 .home-info{max-width:80vw;opacity:0;max-height:0;overflow:hidden;transition:opacity .3s,max-height .4s var(--ease),margin .4s var(--ease)}
 .home.is-active .home-info{opacity:1;max-height:120px;margin-bottom:22px}
 .home-artist{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-title-row{display:flex;align-items:center;justify-content:center;gap:10px;max-width:80vw}
 .home-title{font-size:22px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+.home-title-like{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--muted);transition:color .15s,background .15s}
+.home-title-like svg{width:19px;height:19px}
+.home-title-like:hover{color:#fff;background:var(--surface-2)}
+.home-title-like.liked{color:var(--accent)}
 .home-controls{display:flex;align-items:center;justify-content:center;gap:14px}
 .home-play{width:116px;height:116px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 14px 40px -14px rgba(227,160,106,.5);transition:transform .15s,background .15s}
 .home-play:hover{background:var(--accent-2);transform:scale(1.04)}
@@ -178,7 +181,6 @@ svg{display:block}
 .home-progress{display:none;align-items:center;gap:10px;width:100%;max-width:420px;margin-top:26px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
 .home.is-active .home-progress{display:flex}
 .home-progress .range{flex:1}
-.home-hint{margin-top:22px;color:var(--muted);font-size:13px;max-width:360px;line-height:1.6}
 
 /* ---------- player ---------- */
 .player{grid-row:2;background:#131316;border-top:1px solid #26262d;display:grid;grid-template-columns:minmax(180px,1fr) minmax(240px,1.4fr) minmax(150px,1fr);align-items:center;gap:18px;padding:12px 22px;overflow:hidden;min-width:0;transition:transform .38s var(--ease),opacity .3s}
@@ -200,10 +202,11 @@ svg{display:block}
 .controls .main-play svg{width:16px;height:16px}
 .controls .main-play:hover{background:var(--accent);color:var(--accent-ink)}
 .progress-row{display:flex;align-items:center;gap:9px;width:100%;max-width:500px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
-.range{appearance:none;-webkit-appearance:none;height:4px;border-radius:5px;background:#3c3c45;outline:none;flex:1;cursor:pointer;min-width:0}
+.range{appearance:none;-webkit-appearance:none;height:4px;border-radius:5px;background:linear-gradient(to right,var(--accent) 0%,var(--accent) var(--progress,0%),#3c3c45 var(--progress,0%),#3c3c45 100%);outline:none;flex:1;cursor:pointer;min-width:0}
 .range::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:#f0f0f4;transition:transform .15s}
 .range:hover::-webkit-slider-thumb{transform:scale(1.2)}
 .range::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:50%;background:#f0f0f4}
+.range::-moz-range-progress{height:4px;border-radius:5px;background:var(--accent)}
 .player-right{display:flex;align-items:center;justify-content:flex-end;gap:10px;color:var(--muted)}
 .player-right>svg{width:16px;height:16px;flex:none}
 .volume{width:95px;flex:none}
@@ -244,7 +247,6 @@ svg{display:block}
   .main{padding:20px 22px 40px}
   .player{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px;padding:10px 14px}
   .player-right{display:none}
-  .home-name{font-size:26px}
   .home.is-active .home-cover{width:170px;height:170px}
   .col-src{display:none}
   .song-layout{grid-template-columns:1fr}
@@ -273,8 +275,6 @@ svg{display:block}
   .controls .main-play{width:40px;height:40px}
   .progress-row{display:none}
   .home{padding:72px 16px 30px}
-  .home-name{font-size:22px;margin-bottom:30px}
-  .home.is-active .home-name{font-size:10px;margin-bottom:12px}
   .home.is-active .home-cover{width:150px;height:150px;margin-bottom:16px}
   .home-title{font-size:18px}
   .home-play{width:96px;height:96px}
@@ -297,13 +297,12 @@ svg{display:block}
     <div class="nav-label">БИБЛИОТЕКА</div>
     <button class="nav-btn" data-action="nav" data-page="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5"/></svg>Главная</button>
     <button class="nav-btn" data-action="nav" data-page="favorites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0112 5.5 5.5 5.5 0 0121.5 12c-2.5 4.5-9.5 9-9.5 9z"/></svg>Избранное</button>
-    <button class="nav-btn" data-action="nav" data-page="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="16" rx="1"/><rect x="11" y="4" width="6" height="16" rx="1"/><path d="M19 4h2v16h-2z"/></svg>Моя музыка</button>
+    <button class="nav-btn" data-action="nav" data-page="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Поиск</button>
     <div class="nav-label">ПЛЕЙЛИСТЫ</div>
     <button class="nav-btn" data-action="nav" data-page="playlists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Мои плейлисты</button>
     <button class="nav-btn" data-action="new-playlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Создать плейлист</button>
     <div class="nav-label">ТВОРЧЕСТВО</div>
     <button class="nav-btn" data-action="nav" data-page="songs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>Написание песни</button>
-    <button class="nav-btn" data-action="nav" data-page="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Поиск</button>
     <button class="nav-btn" data-action="import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>Импорт музыки</button>
     <div class="side-foot">PERSONAL MUSIC SPACE<br><span id="libraryCount">0 треков</span></div>
   </aside>
@@ -729,7 +728,7 @@ function updateProgress(){
   const val=ok?Math.round(c/d*1000):0;
   for(const [seekId,curId,durId] of [['seek','currentTime','duration'],['homeSeek','homeCurrentTime','homeDuration']]){
     const s=$(seekId);
-    if(s&&document.activeElement!==s)s.value=val;
+    if(s){if(document.activeElement!==s)s.value=val;s.style.setProperty("--progress",`${val/10}%`)}
     const cur=$(curId);if(cur)cur.textContent=fmt(c);
     const du=$(durId);if(du)du.textContent=ok?fmt(d):'0:00';
   }
@@ -770,8 +769,13 @@ function updateHomeUI(){
   const playing=!!t&&!audio.paused;
   const hasTracks=state.tracks.length>0;
   root.classList.toggle('is-active',!!t);
-  const name=state.session?.name||(hasTracks?'Моя коллекция':'Добавь музыку');
-  $('homeName').textContent=name;$('homeName').title=name;
+  $('homeArtist').textContent=t?(t.artist||'Неизвестный исполнитель'):'';
+  const saved=t?state.byId.get(t.id):null;
+  const homeLike=$('homeLike');
+  homeLike.innerHTML=saved?.favorite?ICON.heartFill:ICON.heart;
+  homeLike.classList.toggle('liked',!!saved?.favorite);
+  homeLike.disabled=!t;
+  homeLike.setAttribute('aria-label',saved?.favorite?'Убрать из избранного':'В избранное');
   $('homeArtist').textContent=t?(t.artist||'Неизвестный исполнитель'):'';
   $('homeTitle').textContent=t?t.title:'';
   $('homeCover').innerHTML=coverImg(t)||ICON.music;
@@ -854,10 +858,10 @@ async function zaycevResolveUrl(rawId){
 /* ================= HitMoz ================= */
 async function hitmozSearch(q,signal){if(!MATTHEW_MUSIC_API_BASE)throw new Error('Matthew Music API ещё не развёрнут');const url=`${MATTHEW_MUSIC_API_BASE.replace(/\/$/,'')}/hitmos/search?q=${encodeURIComponent(q)}&limit=24`;const r=await zfetch(url,{},signal);let data={};try{data=await r.json()}catch{}if(!r.ok)throw new Error(data.detail||'HTTP '+r.status);if(data?.success===false)throw new Error(data.error||'Hitmos.fm отклонил запрос');return(Array.isArray(data?.songs)?data.songs:[]).map(hitmozToTrack).filter(Boolean)}
 async function hitmozSearchRun(raw){const q=String(raw||'').trim();clearTimeout(hitmoz.timer);hitmoz.query=q;if(hitmoz.abort){hitmoz.abort.abort();hitmoz.abort=null}if(q.length<2){hitmoz.status='idle';hitmoz.results=[];renderHitmozResults();pruneEphemeral();return}const ctrl=new AbortController();hitmoz.abort=ctrl;hitmoz.status='loading';renderHitmozResults();try{const list=await hitmozSearch(q,ctrl.signal);if(hitmoz.abort!==ctrl)return;hitmoz.results=list;for(const t of list)ephemeral.set(t.id,t);hitmoz.status=list.length?'ok':'empty';pruneEphemeral()}catch(err){if(err.name==='AbortError'||hitmoz.abort!==ctrl)return;console.warn(err);hitmoz.results=[];hitmoz.status='error';hitmoz.error=err.message||'Ошибка сети'}finally{if(hitmoz.abort===ctrl)hitmoz.abort=null}renderHitmozResults()}
-function hitmozTable(list){return `<div class="table-wrap"><table class="track-table"><thead><tr><th>#</th><th>Трек</th><th>Длительность</th><th></th></tr></thead><tbody>${list.map((t,i)=>{const inLib=state.byId.has(t.id);return `<tr data-hrow="${esc(t.id)}"><td class="num">${i+1}</td><td><div class="track-name">${coverHTML(t,'mini-cover')}<div class="track-text"><div class="track-primary">${esc(t.title)}</div><div class="track-secondary">${esc(t.artist)}</div></div></div></td><td class="col-dur">${fmt(t.duration)}</td><td class="actions">${inLib?`<span class="icon-btn liked" title="Уже в библиотеке">${ICON.check}</span>`:`<button class="icon-btn" data-action="hitmoz-add" data-id="${esc(t.id)}" title="В библиотеку" aria-label="Добавить в библиотеку">${ICON.plus}</button>`}</td></tr>`}).join('')}</tbody></table></div>`}
+function hitmozTable(list){return `<div class="table-wrap"><table class="track-table"><thead><tr><th>#</th><th>Трек</th><th>Длительность</th><th></th></tr></thead><tbody>${list.map((t,i)=>{const saved=state.byId.get(t.id);return `<tr data-hrow="${esc(t.id)}"><td class="num">${i+1}</td><td><div class="track-name">${coverHTML(t,'mini-cover')}<div class="track-text"><div class="track-primary">${esc(t.title)}</div><div class="track-secondary">${esc(t.artist)}</div></div></div></td><td class="col-dur">${fmt(t.duration)}</td><td class="actions"><button class="icon-btn ${saved?.favorite?'liked':''}" data-action="hitmoz-favorite" data-id="${esc(t.id)}" title="${saved?.favorite?'Убрать из избранного':'В избранное'}" aria-label="${saved?.favorite?'Убрать из избранного':'В избранное'}">${saved?.favorite?ICON.heartFill:ICON.heart}</button></td></tr>`}).join('')}</tbody></table></div>`}
 function renderHitmozResults(){const box=$('hitmozResults');if(!box)return;switch(hitmoz.status){case'loading':box.innerHTML=`<div class="skeleton-list">${'<div class="skeleton skeleton-row"></div>'.repeat(4)}</div>`;break;case'error':box.innerHTML=`<div class="notice notice-error"><span>Не удалось получить результаты Hitmos.fm. ${esc(hitmoz.error)}</span><button class="btn" data-action="hitmoz-retry">${ICON.retry}<span>Повторить</span></button></div>`;break;case'empty':box.innerHTML=emptyState('Ничего не найдено','Попробуй другой запрос.');break;case'ok':box.innerHTML=hitmozTable(hitmoz.results);break;default:box.innerHTML='<p class="hint">Введи минимум два символа — результаты появятся сами.</p>'}}
 function playHitmozResult(id){const list=hitmoz.results.map(t=>t.id);const t=getTrack(id);if(!t)return;playContext(list.includes(id)?list:[id],{type:'hitmoz',name:'HitMoz: '+(hitmoz.query||t.title),startId:id})}
-async function hitmozAddToLibrary(id){if(state.byId.has(id)){notify('Уже в библиотеке');return}const src=hitmoz.results.find(t=>t.id===id);if(!src){notify('Трек не найден в результатах');return}const t={...src,source:'hitmoz',addedAt:Date.now(),favorite:false};try{await dbWrite([{put:t}])}catch(err){console.warn(err);notify('Не удалось сохранить в библиотеку');return}setTracks([...state.tracks,t]);renderView();notify('Добавлено в библиотеку')}
+async function toggleHitmozFavorite(id){const saved=state.byId.get(id);if(saved){await toggleFavorite(id);return}const src=hitmoz.results.find(t=>t.id===id)||getTrack(id);if(!src){notify('Трек не найден');return}const track={...src,source:'hitmoz',addedAt:Date.now(),favorite:true};try{await dbWrite([{put:track}])}catch(err){console.warn(err);notify('Не удалось добавить в избранное');return}setTracks([...state.tracks,track]);renderView();notify('Добавлено в избранное')}
 
 /* ================= rendering ================= */
 const pageHead=(title,sub,actions='')=>`
@@ -899,15 +903,15 @@ function trackTable(list,{playlistId=null}={}){
 }
 
 function renderHome(){
-  const hasTracks=state.tracks.length>0;
-  const name=state.session?.name||(hasTracks?'Моя коллекция':'Добавь музыку');
   return `
   <section class="home" id="home">
-    <div class="home-name" id="homeName" title="${esc(name)}">${esc(name)}</div>
     <div class="home-cover" id="homeCover"></div>
     <div class="home-info">
       <div class="home-artist" id="homeArtist"></div>
-      <div class="home-title" id="homeTitle"></div>
+      <div class="home-title-row">
+        <div class="home-title" id="homeTitle"></div>
+        <button class="home-title-like" id="homeLike" data-action="home-like" aria-label="В избранное" disabled>${ICON.heart}</button>
+      </div>
     </div>
     <div class="home-controls">
       <button class="home-side" id="homeShuffle" data-action="shuffle" aria-label="Перемешать">${ICON.shuffle}</button>
@@ -921,7 +925,6 @@ function renderHome(){
       <input class="range" id="homeSeek" type="range" min="0" max="1000" value="0" aria-label="Перемотка">
       <span id="homeDuration">0:00</span>
     </div>
-    ${hasTracks?'':'<p class="home-hint">Добавь аудиофайлы с устройства или интернет-ссылку, чтобы начать слушать музыку.</p>'}
   </section>`;
 }
 
@@ -1430,6 +1433,7 @@ const actions={
   'repeat':()=>toggleRepeat(),
   'home-play':()=>homePlay(),
   'like-current':()=>{if(state.currentId)toggleFavorite(state.currentId)},
+    'home-like':()=>{if(state.currentId)toggleHitmozFavorite(state.currentId)},
   'import':()=>$('fileInput').click(),
   'import-folder':()=>$('folderInput').click(),
   'new-playlist':()=>openNewPlaylist(),
@@ -1443,7 +1447,7 @@ const actions={
   'edit-track':el=>openEditTrack(el.dataset.id),
   'delete-track':el=>deleteTrack(el.dataset.id),
   'clear-queue':()=>clearQueue(),
-    'hitmoz-add':el=>hitmozAddToLibrary(el.dataset.id),
+    'hitmoz-favorite':el=>toggleHitmozFavorite(el.dataset.id),
   'hitmoz-retry':()=>hitmozSearchRun(hitmoz.query),
       'modal-close':()=>closeModal(),
   'new-song':()=>createSong(),
