@@ -1,0 +1,25 @@
+{
+  "projects": [
+    {
+      "id": "Matthew Music",
+      "path": "Matthew Music",
+      "name": "MATTHEW MUSIC",
+      "type": "music",
+      "icon": "♫"
+    },
+    {
+      "id": "Topdown PRG",
+      "path": "Topdown PRG",
+      "name": "TOPDOWN PRG",
+      "type": "game",
+      "icon": "🎮"
+    },
+    {
+      "id": "nexus",
+      "path": "nexus",
+      "name": "NEXUS",
+      "type": "app",
+      "icon": "▣"
+    }
+  ]
+}
