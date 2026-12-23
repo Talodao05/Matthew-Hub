@@ -20,6 +20,13 @@
       "name": "NEXUS",
       "type": "app",
       "icon": "▣"
+    },
+    {
+      "id": "clip-pause",
+      "path": "clip-pause",
+      "name": "CLIPPAUSE",
+      "type": "app",
+      "icon": "✂️"
     }
   ]
 }
