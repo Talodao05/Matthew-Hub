@@ -303,8 +303,7 @@ svg{display:block}
     <button class="nav-btn" data-action="new-playlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Создать плейлист</button>
     <div class="nav-label">ТВОРЧЕСТВО</div>
     <button class="nav-btn" data-action="nav" data-page="songs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>Написание песни</button>
-    <div class="nav-label">ИСТОЧНИКИ</div>
-    <button class="nav-btn" data-action="nav" data-page="internet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 010 18M12 3a15 15 0 000 18"/></svg>Интернет</button>
+    <button class="nav-btn" data-action="nav" data-page="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Поиск</button>
     <button class="nav-btn" data-action="import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>Импорт музыки</button>
     <div class="side-foot">PERSONAL MUSIC SPACE<br><span id="libraryCount">0 треков</span></div>
   </aside>
@@ -314,9 +313,9 @@ svg{display:block}
       <button class="round" data-action="menu" aria-label="Меню"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <button class="round hide-home" id="backBtn" data-action="back" aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
       <button class="round hide-home" id="forwardBtn" data-action="forward" aria-label="Вперёд"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
-      <div class="search-wrap hide-home">
+      <div class="search-wrap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-        <input class="search" id="search" type="search" placeholder="Поиск треков, артистов, альбомов…" autocomplete="off" aria-label="Поиск">
+        <input class="search" id="search" type="search" value="${esc(hitmoz.query)}" placeholder="Трек или исполнитель на Hitmos.fm…" autocomplete="off" aria-label="Поиск">
       </div>
       <div class="top-actions hide-home">
         <button class="btn btn-ghost" data-action="import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Добавить музыку</span></button>
@@ -818,23 +817,6 @@ async function zfetch(url,opts={},signal){
     signal?.removeEventListener('abort',onAbort);
   }
 }
-async function zaycevSearch(q,signal){
-  const url=`${ZAYCEV_BASE}/pages/search?q=${encodeURIComponent(q)}&limitTrack=10&limitMusicset=5&limitArtist=5`;
-  const r=await zfetch(url,{},signal);
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  const data=await r.json();
-  const ids=data?.tracks?.trackIds||[];
-  const info=data?.tracks?.tracksInfo||{};
-  const out=[];
-  for(const rawId of ids){
-    const id=normZyId(rawId);if(id==null)continue;
-    const t=info[rawId]??info[id];
-    if(!t||t.playbackEnabled!==true)continue;
-    const tr=zaycevToTrack({zaycevId:id,title:t.track,artist:t.artistName,duration:t.duration,cover:t.imageWebp||t.imageJpg,bitrate:t.bitrate});
-    if(tr)out.push(tr);
-  }
-  return out;
-}
 async function zaycevGetStreaming(id){
   const cached=zaycev.cache.get(id);
   if(cached&&Date.now()-cached.at<ZAYCEV_TTL)return cached.streaming;
@@ -869,81 +851,6 @@ async function zaycevResolveUrl(rawId){
     return await fetchPlay(await zaycevGetStreaming(id));
   }
 }
-async function zaycevSearchRun(raw){
-  const q=String(raw||'').trim();
-  clearTimeout(zaycev.timer);
-  zaycev.query=q;
-  if(zaycev.abort){zaycev.abort.abort();zaycev.abort=null}
-  if(q.length<2){zaycev.status='idle';zaycev.results=[];renderZaycevResults();return}
-  const ctrl=new AbortController();
-  zaycev.abort=ctrl;
-  zaycev.status='loading';
-  renderZaycevResults();
-  try{
-    const list=await zaycevSearch(q,ctrl.signal);
-    if(zaycev.abort!==ctrl)return;
-    zaycev.results=list;
-    for(const t of list)ephemeral.set(t.id,t);
-    zaycev.status=list.length?'ok':'empty';
-    pruneEphemeral();
-  }catch(err){
-    if(err.name==='AbortError'||zaycev.abort!==ctrl)return;
-    console.warn(err);
-    zaycev.results=[];zaycev.status='error';zaycev.error=err.message||'Ошибка сети';
-  }finally{
-    if(zaycev.abort===ctrl)zaycev.abort=null;
-  }
-  renderZaycevResults();
-}
-function zaycevTable(list){
-  return `<div class="table-wrap"><table class="track-table">
-    <thead><tr><th>#</th><th>Трек</th><th>Длительность</th><th>Битрейт</th><th></th></tr></thead>
-    <tbody>${list.map((t,i)=>{
-      const inLib=state.byId.has(t.id);
-      return `<tr data-zrow="${t.zaycevId}">
-        <td class="num">${i+1}</td>
-        <td><div class="track-name">${coverHTML(t,'mini-cover')}<div class="track-text"><div class="track-primary">${esc(t.title)}</div><div class="track-secondary">${esc(t.artist)}</div></div></div></td>
-        <td class="col-dur">${fmt(t.duration)}</td>
-        <td>${t.bitrate?esc(t.bitrate)+' kbps':'—'}</td>
-        <td class="actions">${inLib
-          ?`<span class="icon-btn liked" title="Уже в библиотеке">${ICON.check}</span>`
-          :`<button class="icon-btn" data-action="zaycev-add" data-zid="${t.zaycevId}" title="В библиотеку" aria-label="Добавить в библиотеку">${ICON.plus}</button>`}</td>
-      </tr>`;}).join('')}</tbody>
-  </table></div>`;
-}
-function renderZaycevResults(){
-  const box=$('zaycevResults');if(!box)return;
-  switch(zaycev.status){
-    case'loading':box.innerHTML=`<div class="skeleton-list">${'<div class="skeleton skeleton-row"></div>'.repeat(4)}</div>`;break;
-    case'error':box.innerHTML=`<div class="notice notice-error"><span>Не удалось получить результаты Zaycev. ${esc(zaycev.error)}</span><button class="btn" data-action="zaycev-retry">${ICON.retry}<span>Повторить</span></button></div>`;break;
-    case'empty':box.innerHTML=emptyState('Ничего не найдено','Попробуй другой запрос.');break;
-    case'ok':box.innerHTML=zaycevTable(zaycev.results);break;
-    default:box.innerHTML='<p class="hint">Введи минимум два символа — результаты появятся сами.</p>';
-  }
-}
-function playZaycevResult(zid){
-  const id='zy_'+zid;
-  const list=zaycev.results.map(t=>t.id);
-  if(!list.includes(id)){
-    const t=getTrack(id);if(!t)return;
-    playContext([id],{type:'zaycev',name:'Zaycev: '+t.title,startId:id});
-    return;
-  }
-  playContext(list,{type:'zaycev',name:'Zaycev: '+(zaycev.query||'поиск'),startId:id});
-}
-async function zaycevAddToLibrary(zid){
-  const id='zy_'+zid;
-  if(state.byId.has(id)){notify('Уже в библиотеке');return}
-  const src=zaycev.results.find(t=>t.id===id);
-  if(!src){notify('Трек не найден в результатах');return}
-  const t={...src,source:'zaycev',addedAt:Date.now(),favorite:false};
-  try{await dbWrite([{put:t}])}
-  catch(err){console.warn(err);notify('Не удалось сохранить в библиотеку');return}
-  setTracks([...state.tracks,t]);
-  renderView();
-  notify('Добавлено в библиотеку');
-}
-
 /* ================= HitMoz ================= */
 async function hitmozSearch(q,signal){if(!MATTHEW_MUSIC_API_BASE)throw new Error('Matthew Music API ещё не развёрнут');const url=`${MATTHEW_MUSIC_API_BASE.replace(/\/$/,'')}/hitmos/search?q=${encodeURIComponent(q)}&limit=24`;const r=await zfetch(url,{},signal);let data={};try{data=await r.json()}catch{}if(!r.ok)throw new Error(data.detail||'HTTP '+r.status);if(data?.success===false)throw new Error(data.error||'Hitmos.fm отклонил запрос');return(Array.isArray(data?.songs)?data.songs:[]).map(hitmozToTrack).filter(Boolean)}
 async function hitmozSearchRun(raw){const q=String(raw||'').trim();clearTimeout(hitmoz.timer);hitmoz.query=q;if(hitmoz.abort){hitmoz.abort.abort();hitmoz.abort=null}if(q.length<2){hitmoz.status='idle';hitmoz.results=[];renderHitmozResults();pruneEphemeral();return}const ctrl=new AbortController();hitmoz.abort=ctrl;hitmoz.status='loading';renderHitmozResults();try{const list=await hitmozSearch(q,ctrl.signal);if(hitmoz.abort!==ctrl)return;hitmoz.results=list;for(const t of list)ephemeral.set(t.id,t);hitmoz.status=list.length?'ok':'empty';pruneEphemeral()}catch(err){if(err.name==='AbortError'||hitmoz.abort!==ctrl)return;console.warn(err);hitmoz.results=[];hitmoz.status='error';hitmoz.error=err.message||'Ошибка сети'}finally{if(hitmoz.abort===ctrl)hitmoz.abort=null}renderHitmozResults()}
@@ -1072,39 +979,9 @@ function renderPlaylistPage(){
   </div>`;
   return head+tb+(list.length?trackTable(list,{playlistId:p.id}):emptyState('Плейлист пуст','Добавь в него треки из библиотеки.'));
 }
-function renderInternet(){
-  const head=pageHead('Интернет','Прямые ссылки на аудио и поиск по Zaycev.net и Hitmos.fm');
-  const urlCard=`<section class="card">
-    <h2>Добавить по ссылке</h2>
-    <p class="muted small">Вставь прямую ссылку на аудиофайл, который открывается в браузере.</p>
-    <form class="inline-form" data-form="add-url">
-      <input name="url" type="url" placeholder="https://example.com/track.mp3" required autocomplete="off">
-      <button class="btn btn-primary" type="submit">Добавить</button>
-    </form></section>`;
-  const pageCard=`<section class="card">
-    <h2>Проверить страницу</h2>
-    <p class="muted small">Попробует получить метаданные и аудиоссылку. Работает только если сайт разрешает кросс-доменные запросы.</p>
-    <form class="inline-form" data-form="parse-page">
-      <input name="page" type="url" placeholder="https://example.com/music-page" required autocomplete="off">
-      <button class="btn" type="submit">Получить метаданные</button>
-    </form>
-    <div id="parseResult"></div></section>`;
-  const zyCard=`<section class="card">
-    <h2>Поиск в Zaycev.net</h2>
-    <form class="inline-form" data-form="zaycev-search">
-      <input id="zaycevQuery" name="q" type="search" placeholder="Исполнитель или трек…" autocomplete="off" value="${esc(zaycev.query)}">
-      <button class="btn btn-primary" type="submit">Найти</button>
-    </form>
-    <div id="zaycevResults"></div></section>`;
-  const hmCard=`<section class="card"><h2>Поиск в Hitmos.fm</h2><form class="inline-form" data-form="hitmoz-search"><input id="hitmozQuery" name="q" type="search" placeholder="Исполнитель или трек…" autocomplete="off" value="${esc(hitmoz.query)}"><button class="btn btn-primary" type="submit">Найти</button></form><div id="hitmozResults"></div></section>`;
-  const all=libraryOrder().filter(t=>t.source==='url');
-  const list=filterTracks(all);
-  setVisible(list.map(t=>t.id),'list','Интернет-треки');
-  let body;
-  if(!all.length)body=emptyState('Пока пусто','Добавь ссылку на аудио выше — она появится здесь.');
-  else if(!list.length)body=emptyState('Ничего не найдено','Попробуй другой запрос.');
-  else body=trackTable(list);
-  return head+urlCard+pageCard+zyCard+hmCard+`<div class="section-head"><h2>Интернет-треки в библиотеке</h2></div>`+body;
+function renderSearch(){
+  const head=pageHead('Поиск','Поиск музыки на Hitmos.fm');
+  return head+`<section class="card"><p class="muted small">Введи название трека или исполнителя в верхней строке поиска.</p><div id="hitmozResults"></div></section>`;
 }
 function renderQueue(){
   const list=state.queue.map(getTrack).filter(Boolean);
@@ -1312,7 +1189,7 @@ function renderView(resetScroll=false){
       case'favorites':v.innerHTML=renderFavorites();break;
       case'playlists':v.innerHTML=renderPlaylists();break;
       case'playlist':v.innerHTML=renderPlaylistPage();break;
-      case'internet':v.innerHTML=renderInternet();break;
+      case'search':v.innerHTML=renderSearch();break;
       case'queue':v.innerHTML=renderQueue();break;
       case'songs':v.innerHTML=renderSongs();break;
       case'song':v.innerHTML=renderSongEditor();break;
@@ -1321,7 +1198,7 @@ function renderView(resetScroll=false){
   }
   updateNav();
   $('libraryCount').textContent=trackWord(state.tracks.length);
-  if(state.page==='internet'){renderZaycevResults();renderHitmozResults();}
+  if(state.page==='search')renderHitmozResults();
   bindDropZone();
   const back=$('backBtn'),fwd=$('forwardBtn');
   if(back)back.disabled=state.stackPos<=0;
@@ -1539,47 +1416,6 @@ async function importFiles(files){
   notify(`Добавлено треков: ${added.length}`);
   return added;
 }
-async function addUrlTrack(raw){
-  let u;
-  try{u=new URL(String(raw||'').trim())}catch{notify('Проверь адрес ссылки');return}
-  if(!/^https?:$/.test(u.protocol)){notify('Нужна ссылка http или https');return}
-  if(state.tracks.some(t=>t.url===u.href)){notify('Эта ссылка уже в библиотеке');return}
-  const name=safeDecode(u.pathname.split('/').pop()||'').replace(/\.[^.]+$/,'')||'Интернет-трек';
-  const t={id:makeId(),title:name,artist:'Интернет',album:'',duration:0,source:'url',url:u.href,cover:'',favorite:false,addedAt:Date.now()};
-  try{await dbWrite([{put:t}])}
-  catch(err){console.warn(err);notify('Не удалось сохранить ссылку');return}
-  setTracks([...state.tracks,t]);
-  renderView();
-  notify('Ссылка добавлена в библиотеку');
-}
-async function parsePage(raw){
-  const out=$('parseResult');if(!out)return;
-  let u;
-  try{u=new URL(String(raw||'').trim())}catch{notify('Проверь адрес страницы');return}
-  out.innerHTML='<p class="muted small">Пытаюсь получить страницу…</p>';
-  try{
-    const r=await zfetch(u.href,{mode:'cors',credentials:'omit'});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const doc=new DOMParser().parseFromString(await r.text(),'text/html');
-    const meta=p=>doc.querySelector(`meta[property="${p}"]`)?.content||'';
-    const title=meta('og:title')||doc.title||'Без названия';
-    const hasImage=!!safeImg(meta('og:image'));
-    const audioRaw=meta('og:audio')
-      ||doc.querySelector('audio source')?.getAttribute('src')
-      ||doc.querySelector('audio')?.getAttribute('src')||'';
-    let audioUrl='';
-    try{if(audioRaw)audioUrl=new URL(audioRaw,u.href).href}catch{}
-    out.innerHTML=`<div class="notice">
-      <div><b>${esc(title)}</b>
-      <div class="small muted">Страница доступна.${hasImage?' Обложка найдена.':''} ${audioUrl?'Аудиоссылка найдена.':'Прямая аудиоссылка не обнаружена.'}</div></div>
-      ${audioUrl?`<div class="notice-actions"><button class="btn btn-primary" data-action="add-parsed" data-url="${esc(audioUrl)}">Добавить аудио</button></div>`:''}
-    </div>`;
-  }catch(err){
-    console.warn(err);
-    out.innerHTML=`<div class="notice notice-error"><span>Не удалось прочитать страницу. Сайт, скорее всего, запрещает кросс-доменные запросы или требует вход. Попробуй прямую ссылку на аудиофайл.</span><span class="small">${esc(err.message||'')}</span></div>`;
-  }
-}
-
 /* ================= event handling ================= */
 const actions={
   'nav':el=>navigate(el.dataset.page),
@@ -1607,12 +1443,9 @@ const actions={
   'edit-track':el=>openEditTrack(el.dataset.id),
   'delete-track':el=>deleteTrack(el.dataset.id),
   'clear-queue':()=>clearQueue(),
-  'zaycev-add':el=>zaycevAddToLibrary(Number(el.dataset.zid)),
-  'hitmoz-add':el=>hitmozAddToLibrary(el.dataset.id),
+    'hitmoz-add':el=>hitmozAddToLibrary(el.dataset.id),
   'hitmoz-retry':()=>hitmozSearchRun(hitmoz.query),
-  'zaycev-retry':()=>zaycevSearchRun(zaycev.query),
-  'add-parsed':el=>addUrlTrack(el.dataset.url),
-  'modal-close':()=>closeModal(),
+      'modal-close':()=>closeModal(),
   'new-song':()=>createSong(),
   'open-song':el=>navigate('song',{songId:el.dataset.id}),
   'delete-song':el=>deleteSong(el.dataset.id),
@@ -1639,11 +1472,7 @@ function onClick(e){
 }
 
 const formHandlers={
-  'add-url':f=>addUrlTrack(new FormData(f).get('url')),
-  'parse-page':f=>parsePage(new FormData(f).get('page')),
-  'zaycev-search':f=>zaycevSearchRun(new FormData(f).get('q')),
-  'hitmoz-search':f=>hitmozSearchRun(new FormData(f).get('q')),
-  'edit-track':f=>saveTrackEdit(f),
+          'edit-track':f=>saveTrackEdit(f),
   'new-playlist':f=>{
     const name=String(new FormData(f).get('name')||'').trim();
     if(!name){notify('Укажи название');return}
@@ -1682,14 +1511,7 @@ function onSubmit(e){
 function onInput(e){
   const t=e.target;
   if(t.dataset&&t.dataset.songField){onSongField(t);return}
-  if(t.id==='search'){state.search=t.value.trim().toLowerCase();renderView();return}
-  if(t.id==='hitmozQuery'){clearTimeout(hitmoz.timer);hitmoz.query=t.value;hitmoz.timer=setTimeout(()=>hitmozSearchRun(t.value),400);return}
-  if(t.id==='zaycevQuery'){
-    clearTimeout(zaycev.timer);
-    zaycev.query=t.value;
-    zaycev.timer=setTimeout(()=>zaycevSearchRun(t.value),400);
-    return;
-  }
+  if(t.id==='search'){hitmoz.query=t.value;if(state.page!=='search')navigate('search');clearTimeout(hitmoz.timer);hitmoz.timer=setTimeout(()=>hitmozSearchRun(t.value),400);return}
   if(t.id==='seek'||t.id==='homeSeek'){
     if(Number.isFinite(audio.duration)&&audio.duration>0)audio.currentTime=audio.duration*Number(t.value)/1000;
     updateProgress();
@@ -1702,6 +1524,7 @@ function onInput(e){
 }
 
 function onKeydown(e){
+  if(e.key==='Enter'&&e.target.id==='search'){e.preventDefault();clearTimeout(hitmoz.timer);hitmozSearchRun(e.target.value);return}
   if(e.key==='Escape'){
     if($('modalBack').classList.contains('show')){closeModal();return}
     if(appEl.classList.contains('sidebar-open')){closeSidebar();return}
