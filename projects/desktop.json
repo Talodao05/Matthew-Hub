@@ -24,9 +24,9 @@
     {
       "id": "clip-pause",
       "path": "clip-pause",
-      "name": "CLIPPAUSE",
+      "name": "ADMAKER",
       "type": "app",
-      "icon": "✂️"
+      "icon": "AD"
     }
   ]
 }
