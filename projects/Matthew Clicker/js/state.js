@@ -3,8 +3,17 @@ const SAVE_KEY = "matthew-clicker-save";
 export const state = {
   coins: 0,
   total: 0,
-  clicks: 0
+  clicks: 0,
+  ramonesLevel: 0
 };
+
+export function clickPower() {
+  return 1 + state.ramonesLevel;
+}
+
+export function ramonesCost() {
+  return 50 * (state.ramonesLevel + 1);
+}
 
 export function format(value) {
   return Math.floor(value).toLocaleString("ru-RU");
