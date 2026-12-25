@@ -10,6 +10,27 @@ try {
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
   const errors = [];
+  const supabaseMock = `
+    const session = { user: { id: 'browser-test-user', email: 'browser-test@example.com' } };
+    const chain = {
+      select(){ return this; }, eq(){ return this; },
+      maybeSingle: async()=>({ data: null, error: null }),
+      upsert: async()=>({ error: null })
+    };
+    const client = {
+      auth: {
+        getSession: async()=>({ data: { session }, error: null }),
+        onAuthStateChange: ()=>({ data: { subscription: { unsubscribe(){} } } }),
+        signOut: async()=>({ error: null }),
+        signInWithPassword: async()=>({ error: null }),
+        signUp: async()=>({ data: { session }, error: null })
+      },
+      from: ()=>Object.create(chain)
+    };
+    window.supabase = { createClient: ()=>client };
+  `;
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: supabaseMock }));
+  await page.route('https://esm.sh/@supabase/supabase-js@2.121.0', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: 'const session={user:{id:"browser-test-user",email:"browser-test@example.com"}};const chain={select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:null}),upsert:async()=>({error:null})};const client={auth:{getSession:async()=>({data:{session},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},from:()=>Object.create(chain)};export function createClient(){return client;}' }));
   page.on('pageerror', error => errors.push(error.message));
   await page.route('https://raw.githubusercontent.com/**', route => route.fulfill({
     status: 200,
@@ -45,6 +66,7 @@ try {
   console.log('PASS Matthew Desktop: folder reorder, move app into folder, extract app');
 
   const farm = await browser.newPage();
+  await farm.route('https://esm.sh/@supabase/supabase-js@2.121.0', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: 'const session={user:{id:"browser-test-user",email:"browser-test@example.com"}};const chain={select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:null}),upsert:async()=>({error:null})};const client={auth:{getSession:async()=>({data:{session},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},from:()=>Object.create(chain)};export function createClient(){return client;}' }));
   const farmErrors = [];
   farm.on('pageerror', error => farmErrors.push(error.message));
   await farm.addInitScript(() => {
@@ -76,6 +98,7 @@ try {
   console.log('PASS Matthew Ferm: five starting beds, shop, purchase, inventory, planting, save/reload, harvest');
 
   const recovery = await browser.newPage();
+  await recovery.route('https://esm.sh/@supabase/supabase-js@2.121.0', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: 'const session={user:{id:"browser-test-user",email:"browser-test@example.com"}};const chain={select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:null}),upsert:async()=>({error:null})};const client={auth:{getSession:async()=>({data:{session},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},from:()=>Object.create(chain)};export function createClient(){return client;}' }));
   await recovery.addInitScript(() => {
     localStorage.setItem('matthew-ferm-save-v1', JSON.stringify({ beds: [] }));
     localStorage.setItem('matthew-ferm-save-backup-v1', JSON.stringify({
