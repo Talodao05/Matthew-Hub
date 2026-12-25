@@ -127,7 +127,7 @@ try {
   music.on('pageerror', error => musicErrors.push(error.message));
   await music.goto('http://127.0.0.1:4173/projects/Matthew%20Music/', { waitUntil: 'networkidle' });
   await music.waitForSelector('#mcloud-account');
-  assert.equal(await music.locator('.app-version').first().innerText(), 'Версия 1.0.7');
+  assert.equal(await music.locator('.app-version[title="Версия Matthew Music"]').textContent(), 'Версия 1.0.7');
   console.log('PASS Matthew Music: IndexedDB library cloud bootstrap');
 
   assert.deepEqual(nexusErrors, []);
