@@ -544,8 +544,9 @@ async function exportCloudLibrary(user){
   }
   return {schema:1,tracks};
 }
-async function importCloudLibrary(extra){
+async function importCloudLibrary(extra,user,{initial=false}={}){
   if(!extra||extra.schema!==1||!Array.isArray(extra.tracks))return;
+  const localTracks=initial?state.tracks.slice():[];
   const incoming=[];
   for(const raw of extra.tracks){
     if(!raw||typeof raw.id!=='string')continue;
@@ -555,6 +556,34 @@ async function importCloudLibrary(extra){
       track.blob=blob;
     }
     incoming.push(track);
+  }
+  if(initial){
+    const merged=new Map(incoming.map(t=>[t.id,t]));
+    for(const local of localTracks){
+      const remote=merged.get(local.id);
+      if(!remote){merged.set(local.id,local);continue;}
+      const localTime=Number(local.updatedAt||local.addedAt)||0;
+      const remoteTime=Number(remote.updatedAt||remote.addedAt)||0;
+      if(local.source==='local'&&local.blob instanceof Blob || localTime>=remoteTime){
+        merged.set(local.id,{...remote,...local,cloudPath:remote.cloudPath||local.cloudPath||null});
+      }
+    }
+    incoming.splice(0,incoming.length,...merged.values());
+    const remotePlaylists=readJSON(KEY.playlists,[]);
+    const playlists=new Map((Array.isArray(remotePlaylists)?remotePlaylists:[]).map(p=>[p.id,p]));
+    state.playlists.forEach(p=>playlists.set(p.id,p));
+    state.playlists=[...playlists.values()];savePlaylists();
+    const remoteHistory=readJSON(KEY.history,[]);
+    state.history=[...new Set([...(state.history||[]),...(Array.isArray(remoteHistory)?remoteHistory:[])])].slice(0,100);
+    writeJSON(KEY.history,state.history);
+    const remoteSongs=readJSON(SONGS_KEY,[]);
+    const songs=new Map((Array.isArray(remoteSongs)?remoteSongs:[]).map(song=>[song.id,song]));
+    state.songs.forEach(song=>{const remote=songs.get(song.id);if(!remote||(Number(song.updatedAt)||0)>=(Number(remote.updatedAt)||0))songs.set(song.id,song)});
+    state.songs=[...songs.values()];saveSongs();
+    const remoteSession=readJSON(KEY.session,null);
+    if(!state.session||(remoteSession&&Number(remoteSession.updatedAt)>Number(state.session.updatedAt)))state.session=remoteSession;
+    if(state.session)writeJSON(KEY.session,state.session);
+    localStorage.setItem(KEY.volume,String(audio.volume));
   }
   const ids=new Set(incoming.map(t=>t.id));
   const ops=state.tracks.filter(t=>!ids.has(t.id)).map(t=>({del:t.id}));
@@ -1681,7 +1710,7 @@ async function init(){
     state.db=await openDB();
     loadLocal();loadSongs();
     await loadLibrary();
-    cloudFiles=await import('../shared/cloud.js?v=0.1.7');
+    cloudFiles=await import('../shared/cloud.js?v=0.1.8');
     await cloudFiles.connectCloud({
       appId:'music',
       storageKeys:['mm_playlists','mm_history','mm_last_session','mm_volume','mm_songs'],
