@@ -4676,7 +4676,7 @@ async function exportNexusCloud(app,user){
   for(const file of (snap.files||[])){
     const {blob,...meta}=file;
     let cloudPath=file.cloudPath||null;
-    if(blob instanceof Blob) cloudPath=await nexusCloudFiles.uploadCloudFile(user.id,'nexus',file.id,blob,file.mimeType||blob.type||'application/octet-stream');
+    if(blob instanceof Blob&&!cloudPath){cloudPath=await nexusCloudFiles.uploadCloudFile(user.id,'nexus',file.id,blob,file.mimeType||blob.type||'application/octet-stream');await app.db.write({put:[{store:'files',obj:{...file,cloudPath}}],del:[]});}
     files.push({...meta,cloudPath});
   }
   return {schema:1,notes:snap.notes||[],folders:snap.folders||[],files,variables:snap.variables||[],varGroups:snap.varGroups||[],meta:snap.meta||[]};
@@ -4686,7 +4686,7 @@ async function importNexusCloud(app,extra){
   const files=[];
   for(const raw of (extra.files||[])){
     if(!raw||typeof raw.id!=='string') continue;
-    const file={...raw}; delete file.cloudPath;
+    const file={...raw};
     if(raw.cloudPath) file.blob=await nexusCloudFiles.downloadCloudFile(raw.cloudPath);
     files.push(file);
   }
