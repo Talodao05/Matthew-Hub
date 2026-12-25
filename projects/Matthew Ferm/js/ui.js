@@ -34,7 +34,7 @@ export function render(onPlant, onCollect, onBuyBed, onBuySeed) {
   $('#beds').querySelectorAll('[data-collect]').forEach(button => button.addEventListener('click', () => onCollect(Number(button.dataset.collect))));
   $('#buy-bed').addEventListener('click', onBuyBed);
 
-  const seedMarkup = crop => `<article class="seed-card" draggable="true" data-drag-seed="${crop.id}">
+  const seedMarkup = crop => `<article class="seed-card">
     <div class="seed-icon">${crop.emoji}</div>
     <div class="seed-info"><b>${crop.name}</b><span>${crop.description} · сбор ${crop.harvestPrice} ●</span></div>
     <button class="seed-buy" data-seed-buy="${crop.id}" ${state.money < crop.seedPrice ? 'disabled' : ''}>${crop.seedPrice} ●</button>
