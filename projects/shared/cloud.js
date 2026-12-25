@@ -108,11 +108,11 @@ export async function connectCloud({appId,storageKeys,onStatus=()=>{},exportExtr
  }
  window.addEventListener('mcloud-local-change',schedule);
  if(extraEventName)window.addEventListener(extraEventName,schedule);
- async function applyRow(row){
+ async function applyRow(row,initial=false){
   writeLocal(row.data?.keys||{});
   if(importExtra&&row.data&&Object.prototype.hasOwnProperty.call(row.data,'extra')){
    applying=true;
-   try{await importExtra(row.data.extra,user);}
+   try{await importExtra(row.data.extra,user,{initial});}
    finally{applying=false}
   }else if(exportExtra){schedule()}
   updatedAt=Date.parse(row.updated_at)||0;
@@ -120,7 +120,7 @@ export async function connectCloud({appId,storageKeys,onStatus=()=>{},exportExtr
  async function load(){
   const {data:row,error}=await client.from('app_sync').select('data,updated_at').eq('user_id',user.id).eq('app_id',appId).maybeSingle();
   if(error)throw error;
-  if(row){await applyRow(row);onStatus('Облако загружено');}
+  if(row){await applyRow(row,true);onStatus('Облако загружено');}
   else{pending=true;await save();onStatus('Создана первая облачная копия');}
  }
  async function acceptSession(session){
