@@ -3,3 +3,42 @@
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#304832 0,transparent 48%),var(--bg);color:var(--text);font-family:'DM Sans',sans-serif}.app-shell{width:100%;max-width:1100px;margin:0 auto;padding:0 24px 36px}.topbar{height:104px;display:flex;align-items:center;gap:17px;border-bottom:1px solid #ffffff12}.back-link{width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--line);border-radius:14px;color:var(--text);text-decoration:none;font-size:23px;background:#ffffff08}.eyebrow{font-size:10px;letter-spacing:2px;font-weight:800;color:var(--muted);margin:0 0 5px}.topbar h1{font:800 23px Manrope;margin:0;letter-spacing:-.8px}.topbar h1 span{color:var(--green)}.weather{margin-left:auto;padding:10px 14px;border:1px solid var(--line);background:#ffffff08;border-radius:30px;font-size:13px}.weather span{color:var(--muted);margin-left:4px}.summary{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin:25px 0 38px}.money-card,.summary-stats{border:1px solid var(--line);border-radius:20px;background:linear-gradient(135deg,#263c2a,#1b2a1e);padding:19px 22px;position:relative;overflow:hidden}.summary-label{display:block;color:#c0cfb7;font-size:10px;letter-spacing:1.8px;font-weight:800}.money-card strong{display:inline-block;font:800 34px Manrope;margin-top:6px;letter-spacing:-1px}.coin{color:var(--gold);font-size:17px;margin-left:8px}.summary-stats{display:flex;justify-content:space-around;align-items:center;background:#17251b}.summary-stats div{display:flex;flex-direction:column;gap:7px}.summary-stats div span{font-size:11px;color:var(--muted)}.summary-stats strong{font:800 22px Manrope}.farm-section,.seed-section{margin-bottom:38px}.section-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:17px}.section-heading h2{font:800 22px Manrope;margin:0;letter-spacing:-.6px}.leaf{color:var(--green);font-size:17px}.farm-tag,.seed-hint{font-size:11px;color:var(--muted);padding:7px 10px;border:1px solid var(--line);border-radius:20px}.beds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.bed{min-height:190px;border:1px solid #40563d;border-radius:17px;background:linear-gradient(155deg,#253b29,#19291d);padding:13px;display:flex;flex-direction:column;position:relative;overflow:hidden}.bed-number{font-size:10px;color:#9fb197;font-weight:700;letter-spacing:1px}.soil{height:82px;margin:10px 0 9px;border-radius:12px;background:repeating-linear-gradient(0deg,#63452e 0 7px,#765337 7px 10px);display:grid;place-items:center;position:relative;overflow:hidden}.soil:after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,#ffffff10,transparent 45%)}.crop-emoji{font-size:38px;filter:drop-shadow(0 5px 3px #0005);z-index:1;animation:sprout .45s ease-out}.empty .soil{background:repeating-linear-gradient(0deg,#3a4930 0 7px,#46583a 7px 10px)}.empty .soil:before{content:"＋";font-size:24px;color:#b1c59e;opacity:.75}.bed-name{font-weight:800;font-size:12px}.bed-sub{font-size:10px;color:var(--muted);margin-top:3px}.progress-track{height:5px;background:#0c160e;border-radius:9px;margin:10px 0 6px;overflow:hidden}.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#8ab85e,#d1e995);border-radius:9px;transition:width .2s linear}.timer{font-size:10px;color:#b8c8ae}.collect,.plant-button{border:0;border-radius:10px;padding:9px 10px;font:700 11px 'DM Sans';cursor:pointer;margin-top:auto}.collect{background:var(--green);color:#172316}.collect:active,.plant-button:active,.buy-bed:active{transform:scale(.98)}.plant-button{background:#ffffff0c;color:#dbe9d0;border:1px solid #ffffff20}.plant-button:hover{background:#ffffff18}.buy-bed{margin-top:13px;width:100%;display:flex;align-items:center;gap:12px;padding:13px 15px;background:#1a2a1d;border:1px dashed #536b4b;border-radius:15px;color:var(--text);text-align:left;cursor:pointer}.plus{width:33px;height:33px;border-radius:10px;background:#304a30;color:var(--green);display:grid;place-items:center;font-size:21px}.buy-bed b,.buy-bed small{display:block}.buy-bed b{font-size:12px}.buy-bed small{font-size:10px;color:var(--muted);margin-top:3px}.buy-bed>strong{margin-left:auto;font-size:12px;color:var(--gold)}.buy-bed:disabled{opacity:.45;cursor:not-allowed}.seed-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.seed-card{display:flex;align-items:center;gap:13px;padding:14px;border:1px solid var(--line);border-radius:16px;background:#19271c}.seed-icon{width:53px;height:53px;border-radius:14px;background:#30432c;display:grid;place-items:center;font-size:29px}.seed-info{min-width:0;flex:1}.seed-info b{font-size:13px;display:block}.seed-info span{display:block;color:var(--muted);font-size:10px;margin-top:5px}.seed-buy{border:1px solid #6a8754;background:#2c4329;color:#d9edc9;border-radius:10px;padding:9px 11px;font:700 11px 'DM Sans';cursor:pointer;white-space:nowrap}.seed-buy:hover{background:#3b5835}.seed-buy:disabled{opacity:.4;cursor:not-allowed}footer{text-align:center;color:#71836f;font-size:10px;padding:8px}footer span{padding:0 5px}.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:12px 17px;border-radius:12px;background:#e3efcf;color:#1b2a19;font-size:12px;font-weight:700;box-shadow:0 8px 30px #0005;transition:.2s;z-index:5}.toast.show{opacity:1;transform:translate(-50%,0)}@keyframes sprout{from{transform:translateY(12px) scale(.6);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
 @media(max-width:760px){.app-shell{padding:0 15px 30px}.beds{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.bed{min-height:178px}.summary{grid-template-columns:1fr 1fr;gap:9px;margin:18px 0 30px}.money-card,.summary-stats{padding:15px}.money-card strong{font-size:28px}.summary-stats div span{font-size:9px}.summary-stats strong{font-size:19px}.seed-list{grid-template-columns:1fr}.section-heading h2{font-size:20px}.weather{padding:8px 10px}.topbar{height:88px}}
 @media(min-width:761px) and (max-width:950px){.beds{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* v0.2 — compact farm slots and left-side seed shop */
+.app-shell{max-width:1320px}
+main{display:grid;grid-template-columns:270px minmax(0,1fr);grid-template-areas:"summary summary" "shop farm";gap:0 28px;align-items:start}
+.summary{grid-area:summary}
+.farm-section{grid-area:farm;min-width:0;margin-top:4px}
+.seed-section{grid-area:shop;min-width:0;margin-top:4px}
+.seed-list{grid-template-columns:1fr;gap:9px}
+.seed-card{padding:11px;gap:10px;border-radius:13px}
+.seed-icon{width:42px;height:42px;flex:none;font-size:24px;border-radius:11px}
+.seed-info b{font-size:12px}
+.seed-info span{font-size:10px}
+.seed-buy{padding:8px 9px;font-size:10px}
+.beds{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px}
+.bed{min-height:0;height:142px;padding:9px;border-radius:13px;gap:5px}
+.bed-number{font-size:9px}
+.empty-slot,.planted-slot{height:75px;width:100%;margin:0;border:1px solid #526747;border-radius:10px;background:linear-gradient(145deg,#263a25,#1a291c);display:grid;place-items:center;position:relative;overflow:hidden}
+.empty-slot{cursor:pointer;color:#a9c894}
+.empty-slot span{font-size:23px;opacity:.75}
+.empty-slot:hover{background:#30472c;border-color:#8aaa6a}
+.planted-slot{background:linear-gradient(145deg,#30452b,#1d2d1e)}
+.crop-emoji{font-size:36px;transform:scale(var(--growth,1));filter:drop-shadow(0 4px 3px #0006);will-change:transform}
+.bed-details{display:flex;justify-content:space-between;align-items:center;gap:5px;min-height:16px}
+.bed-details b{font-size:10px}
+.bed-details .timer{font-size:9px}
+.progress-track{height:4px;margin:0}
+.collect{padding:6px 8px;margin-top:0;font-size:10px}
+.collect:disabled{opacity:.45;cursor:default}
+.buy-bed{margin-top:10px;padding:10px 12px}
+.section-heading{margin-bottom:12px}
+@media(max-width:760px){
+ main{grid-template-columns:minmax(0,1fr);grid-template-areas:"summary" "shop" "farm";gap:0}
+ .seed-section{margin:0 0 26px}
+ .farm-section{margin-top:0}
+ .seed-list{grid-template-columns:1fr}
+ .beds{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .bed{height:138px}
+}
+@media(max-width:420px){.beds{grid-template-columns:repeat(2,minmax(0,1fr))}}
