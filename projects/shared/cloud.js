@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.121.0';
 const URL='https://ysmkqidndlduvqvhgnik.supabase.co';
 const KEY='sb_publishable_BzFU94yQeqqdFKEyV8PLlA_SvG_z58-';
 const client=createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+let cloudSignedIn=false;
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 function mountDialog(){
@@ -30,7 +31,7 @@ function mountDialog(){
  const account=document.createElement('button');account.id='mcloud-account';account.textContent='◉ Cloud';
  const header=document.querySelector('.topbar,header');
  if(header)header.append(account);else document.body.append(account);
- account.onclick=()=>{back.hidden=false;document.querySelector('#mcloud-logout').hidden=!client.auth.getUser;};
+ account.onclick=()=>{back.hidden=false;document.querySelector('#mcloud-logout').hidden=!cloudSignedIn;};
  document.querySelector('#mcloud-login').onclick=async()=>{
   const email=document.querySelector('#mcloud-email').value.trim(),password=document.querySelector('#mcloud-password').value;
   if(!email||!password){document.querySelector('#mcloud-msg').textContent='Введи почту и пароль.';return}
@@ -97,6 +98,7 @@ export async function connectCloud({appId,storageKeys,onStatus=()=>{}}){
  }
  async function acceptSession(session){
   user=session?.user||null;
+  cloudSignedIn=!!user;
   if(!user){userLabel.textContent='';logout.hidden=true;back.hidden=false;readyResolve(false);onStatus('Нужен вход в Matthew Cloud');return}
   email.value=user.email||'';userLabel.textContent='Аккаунт: '+(user.email||'');logout.hidden=false;back.hidden=true;
   try{await load();readyResolve(true)}catch(error){onStatus('Ошибка загрузки облака');msg.textContent=error.message;back.hidden=false;readyResolve(false);console.error(error)}
@@ -112,7 +114,7 @@ export async function connectCloud({appId,storageKeys,onStatus=()=>{}}){
  if(!user)await ready;
  if(user){
   const {data:{subscription}}=client.auth.onAuthStateChange((_event,next)=>{
-   if(!next?.user){user=null;back.hidden=false;onStatus('Вышел из Matthew Cloud')}
+   if(!next?.user){user=null;cloudSignedIn=false;back.hidden=false;logout.hidden=true;onStatus('Вышел из Matthew Cloud')}
   });
   setInterval(async()=>{
    if(!user||pending||saveTimer||document.hidden)return;
