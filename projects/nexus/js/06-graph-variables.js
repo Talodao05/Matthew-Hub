@@ -1,3 +1,5 @@
+"use strict";
+
 /* ---------- Graph (kept from V3) ---------- */
 class Graph {
   constructor(app) {
