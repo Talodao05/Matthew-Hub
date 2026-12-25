@@ -220,10 +220,14 @@ function completeQuest(id) {
   if (!st || st.progress < q.target) return;
   if (q.consume && countOf(q.consume) < q.target) { toast(`Нужно ${q.target} × ${ITEMS[q.consume].name}`); return; }
   if (q.consume) removeItem(q.consume, q.target);   // инструменты из квеста кузнеца остаются у игрока
+  if (q.give && !addItem(q.give)) {
+    if (q.consume) addItem(q.consume, q.target);
+    toast('Освободи место в инвентаре для награды: ' + ITEMS[q.give].name.toLowerCase());
+    return;
+  }
   delete quest.act[id];
   quest.done[id] = true;
   player.coins += q.reward.coins;
-  if (q.give && !addItem(q.give)) toast('Нет места для ' + ITEMS[q.give].name.toLowerCase());
   if (q.onDone) q.onDone();
   renderQuest();
   renderHotbar();
