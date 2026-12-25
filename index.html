@@ -121,7 +121,7 @@ function render(){
   zone.querySelector('.folder-empty').style.display=apps.length?'none':'block';
   zone.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('application/x-matthew-folder'))return;e.preventDefault();zone.classList.add('drag-over')});
   zone.addEventListener('dragleave',e=>{if(!zone.contains(e.relatedTarget))zone.classList.remove('drag-over')});
-  zone.addEventListener('drop',e=>{if(e.dataTransfer.types.includes('application/x-matthew-folder'))return;e.preventDefault();e.stopPropagation();zone.classList.remove('drag-over');const id=e.dataTransfer.getData('text/plain');if(!id||!projects.some(p=>p.id===id))return;const all=getFolders().map(f=>({...f,appIds:(f.appIds||[]).filter(x=>x!==id)}));const target=all.find(f=>f.id===folder.id);if(target&&!target.appIds.includes(id))target.appIds.push(id);saveFolders(all);render()});
+  zone.addEventListener('drop',e=>{if(e.dataTransfer.types.includes('application/x-matthew-folder')||window.__draggedFolderId||String(e.dataTransfer.getData('text/plain')).startsWith('folder:'))return;e.preventDefault();e.stopPropagation();zone.classList.remove('drag-over');const id=e.dataTransfer.getData('text/plain');if(!id||!projects.some(p=>p.id===id))return;const all=getFolders().map(f=>({...f,appIds:(f.appIds||[]).filter(x=>x!==id)}));const target=all.find(f=>f.id===folder.id);if(target&&!target.appIds.includes(id))target.appIds.push(id);saveFolders(all);render()});
   zone.addEventListener('contextmenu',e=>{if(e.target.closest('.tile'))return;e.preventDefault();if(confirm('Удалить папку «'+folder.name+'»? Приложения останутся на рабочем столе.')){saveFolders(getFolders().filter(f=>f.id!==folder.id));render()}});
   d.appendChild(zone);
  });
