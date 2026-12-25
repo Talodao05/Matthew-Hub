@@ -539,7 +539,7 @@ async function exportCloudLibrary(user){
   for(const track of state.tracks){
     const {blob,...meta}=track;
     let cloudPath=track.cloudPath||null;
-    if(blob instanceof Blob)cloudPath=await cloudFiles.uploadCloudFile(user.id,'music',track.id,blob,blob.type||'application/octet-stream');
+    if(blob instanceof Blob&&!cloudPath){cloudPath=await cloudFiles.uploadCloudFile(user.id,'music',track.id,blob,blob.type||'application/octet-stream');const saved={...track,cloudPath};await dbWrite([{put:saved}]);replaceTrack(saved)}
     tracks.push({...meta,cloudPath});
   }
   return {schema:1,tracks};
@@ -550,7 +550,6 @@ async function importCloudLibrary(extra){
   for(const raw of extra.tracks){
     if(!raw||typeof raw.id!=='string')continue;
     const track={...raw};
-    delete track.cloudPath;
     if(raw.cloudPath){
       const blob=await cloudFiles.downloadCloudFile(raw.cloudPath);
       track.blob=blob;
