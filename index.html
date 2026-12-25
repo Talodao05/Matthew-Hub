@@ -56,16 +56,58 @@ label{display:block;font-size:12px;color:#bbb;margin:12px 0 6px}input{width:100%
 .tile.drop-before,.folder-zone.drop-before{outline:2px solid #a6d879;outline-offset:2px}
 .tile.drop-after,.folder-zone.drop-after{outline:2px solid #a6d879;outline-offset:2px}
 
+
+/* v1.1.4 — desktop appearance settings */
+:root{--desktop-scale:1}
+.desktop{grid-template-columns:repeat(auto-fill,calc(88px * var(--desktop-scale)));grid-auto-rows:calc(112px * var(--desktop-scale));gap:calc(10px * var(--desktop-scale)) calc(14px * var(--desktop-scale))}
+.desktop>.tile{width:calc(88px * var(--desktop-scale));height:calc(108px * var(--desktop-scale));min-width:calc(88px * var(--desktop-scale));grid-template-rows:calc(53px * var(--desktop-scale)) calc(30px * var(--desktop-scale));gap:calc(7px * var(--desktop-scale));padding:calc(4px * var(--desktop-scale)) calc(2px * var(--desktop-scale)) 0}
+.desktop>.tile .ico{width:calc(53px * var(--desktop-scale));height:calc(53px * var(--desktop-scale));min-width:calc(53px * var(--desktop-scale));min-height:calc(53px * var(--desktop-scale));border-radius:calc(15px * var(--desktop-scale));font-size:calc(25px * var(--desktop-scale))}
+.desktop>.tile .ico svg{width:calc(35px * var(--desktop-scale));height:calc(35px * var(--desktop-scale))}
+.desktop>.tile span{height:calc(30px * var(--desktop-scale));font-size:calc(11px * var(--desktop-scale))}
+.folder-zone{min-width:calc(190px * var(--desktop-scale));min-height:calc(205px * var(--desktop-scale));padding:calc(10px * var(--desktop-scale));gap:calc(8px * var(--desktop-scale));border-radius:calc(16px * var(--desktop-scale))}
+.folder-head{gap:calc(8px * var(--desktop-scale));font-size:calc(12px * var(--desktop-scale))}
+.folder-symbol{width:calc(28px * var(--desktop-scale));height:calc(24px * var(--desktop-scale))}
+.folder-symbol svg{width:calc(25px * var(--desktop-scale));height:calc(22px * var(--desktop-scale))}
+.folder-apps{grid-template-columns:repeat(auto-fill,calc(68px * var(--desktop-scale)));gap:calc(5px * var(--desktop-scale))}
+.folder-apps .tile{width:calc(68px * var(--desktop-scale));height:calc(80px * var(--desktop-scale));min-width:calc(68px * var(--desktop-scale));grid-template-rows:calc(43px * var(--desktop-scale)) calc(25px * var(--desktop-scale));gap:calc(4px * var(--desktop-scale));padding:calc(2px * var(--desktop-scale))}
+.folder-apps .ico{width:calc(43px * var(--desktop-scale));height:calc(43px * var(--desktop-scale));min-width:calc(43px * var(--desktop-scale));min-height:calc(43px * var(--desktop-scale));border-radius:calc(12px * var(--desktop-scale))}
+.folder-apps .ico svg{width:calc(29px * var(--desktop-scale));height:calc(29px * var(--desktop-scale))}
+.folder-apps .tile span{height:calc(25px * var(--desktop-scale));font-size:calc(9px * var(--desktop-scale))}
+.settings-modal{width:min(440px,100%);padding:22px;border-radius:18px;background:#171717;border:1px solid var(--line);box-shadow:0 20px 80px #000b}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 8px}
+.settings-row label{margin:0;color:#eee;font-size:13px}
+.settings-value{font-variant-numeric:tabular-nums;color:#ddd;font-size:12px}
+.settings-modal input[type=range]{width:100%;accent-color:#b5dc83;padding:0;cursor:pointer}
+.settings-scale-labels{display:flex;justify-content:space-between;color:#888;font-size:10px;margin-top:5px}
+.settings-note{font-size:11px;color:#999;line-height:1.5;margin:14px 0 0}
+@media(max-width:600px){
+ .desktop{grid-template-columns:repeat(auto-fill,calc(76px * var(--desktop-scale)));grid-auto-rows:calc(100px * var(--desktop-scale));gap:calc(8px * var(--desktop-scale));padding:16px}
+ .desktop>.tile{width:calc(76px * var(--desktop-scale));height:calc(96px * var(--desktop-scale));min-width:calc(76px * var(--desktop-scale));grid-template-rows:calc(47px * var(--desktop-scale)) calc(30px * var(--desktop-scale));gap:calc(7px * var(--desktop-scale))}
+ .desktop>.tile .ico{width:calc(47px * var(--desktop-scale));height:calc(47px * var(--desktop-scale));min-width:calc(47px * var(--desktop-scale));min-height:calc(47px * var(--desktop-scale))}
+ .desktop>.tile .ico svg{width:calc(32px * var(--desktop-scale));height:calc(32px * var(--desktop-scale))}
+}
 </style>
 </head>
 <body>
 <div class="wall"></div>
-<header class="top"><div class="brand">MATTHEW DESKTOP</div><div class="topright"><span id="syncLabel">НЕ СИНХРОНИЗИРОВАНО</span><span id="clock">--:--</span><span id="appVersion" title="Версия Matthew Hub">v1.1.3</span></div></header>
+<header class="top"><div class="brand">MATTHEW DESKTOP</div><div class="topright"><span id="syncLabel">НЕ СИНХРОНИЗИРОВАНО</span><span id="clock">--:--</span><span id="appVersion" title="Версия Matthew Hub">v1.1.4</span></div></header>
 <main class="desktop" id="desktop"></main>
 <div class="status" id="status" role="status" aria-live="polite">Открой настройки и укажи GitHub-репозиторий</div>
 <div class="dockwrap"><nav class="dock">
-<button title="Синхронизировать" id="syncBtn">↻</button><button title="Создать папку" class="folder-create" id="createFolderBtn">▣</button><button title="GitHub" id="githubBtn">⌘</button>
+<button title="Синхронизировать" id="syncBtn">↻</button><button title="Создать папку" class="folder-create" id="createFolderBtn">▣</button><button title="GitHub" id="githubBtn">⌘</button><button title="Настройки" id="settingsBtn" aria-label="Настройки">⚙</button>
 </nav></div>
+
+<div class="modalback" id="settingsBack" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+ <section class="settings-modal">
+  <h2 id="settingsTitle">Настройки рабочего стола</h2>
+  <p class="desc">Настрой внешний вид Matthew Desktop. Изменения сохраняются на этом устройстве.</p>
+  <div class="settings-row"><label for="iconScale">Размер иконок и папок</label><output class="settings-value" id="iconScaleValue">100%</output></div>
+  <input id="iconScale" type="range" min="70" max="140" step="5" value="100">
+  <div class="settings-scale-labels"><span>Компактно</span><span>Крупно</span></div>
+  <p class="settings-note">Ползунок меняет размер значков, подписи и папок вместе.</p>
+  <div class="actions"><button id="settingsReset">Сбросить</button><button class="primary" id="settingsClose">Готово</button></div>
+ </section>
+</div>
 <div class="menu" id="menu"><button id="openMenu">Открыть</button><button id="visitMenu">Открыть сайт проекта</button><button id="removeMenu">Скрыть с рабочего стола</button></div>
 
 <script>
@@ -83,6 +125,17 @@ const iconFor={
  default:`<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="9" y="9" width="30" height="30" rx="8" stroke="#d8d8dc" stroke-width="2.5"/><path d="M17 18h14M17 24h14M17 30h8" stroke="#d8d8dc" stroke-width="2.5" stroke-linecap="round"/></svg>`
 };
 function iconForProject(p){const id=String(p.id||'').toLowerCase();const type=String(p.type||'').toLowerCase();return iconFor[id]||iconFor[type]||iconFor.default;}
+
+const SCALE_KEY='md_icon_scale';
+function applyIconScale(value){
+ const scale=Math.max(70,Math.min(140,Number(value)||100));
+ document.documentElement.style.setProperty('--desktop-scale',String(scale/100));
+ $('iconScale').value=String(scale);
+ $('iconScaleValue').textContent=scale+'%';
+ localStorage.setItem(SCALE_KEY,String(scale));
+}
+function openSettings(){ $('settingsBack').style.display='flex'; }
+function closeSettings(){ $('settingsBack').style.display='none'; }
 function setStatus(t){$('status').textContent=t}
 function updateClock(){ $('clock').textContent=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); }
 updateClock();setInterval(updateClock,15000);
@@ -210,6 +263,14 @@ async function sync(){
  }catch(e){$('syncLabel').textContent='ОШИБКА СИНХРОНИЗАЦИИ';setStatus(e.message);console.error(e)}
 }
 $('createFolderBtn').onclick=()=>{const name=prompt('Название новой папки:');if(!name||!name.trim())return;const folders=getFolders();folders.push({id:'folder-'+Date.now(),name:name.trim(),appIds:[]});saveFolders(folders);render();setStatus('Папка создана — перетащи в неё приложения.')};
+
+$('settingsBtn').onclick=openSettings;
+$('settingsClose').onclick=closeSettings;
+$('settingsReset').onclick=()=>applyIconScale(100);
+$('iconScale').addEventListener('input',e=>applyIconScale(e.target.value));
+$('settingsBack').addEventListener('click',e=>{if(e.target===$('settingsBack'))closeSettings()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSettings()});
+applyIconScale(localStorage.getItem(SCALE_KEY)||100);
 $('syncBtn').onclick=sync;$('githubBtn').onclick=()=>window.open('https://github.com/Talodao05/Matthew-Hub','_blank','noopener');
 $('openMenu').onclick=()=>{if(selected)openProject(selected);$('menu').style.display='none'};
 $('visitMenu').onclick=()=>{if(selected)openProject(selected);$('menu').style.display='none'};
