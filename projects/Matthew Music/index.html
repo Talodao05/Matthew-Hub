@@ -304,7 +304,7 @@ svg{display:block}
     <div class="nav-label">ТВОРЧЕСТВО</div>
     <button class="nav-btn" data-action="nav" data-page="songs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>Написание песни</button>
     <button class="nav-btn" data-action="import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>Импорт музыки</button>
-    <div class="side-foot">PERSONAL MUSIC SPACE<br><span id="libraryCount">0 треков</span><br><span class="app-version" title="Версия Matthew Music">Версия 1.0.6</span></div>
+    <div class="side-foot">PERSONAL MUSIC SPACE<br><span id="libraryCount">0 треков</span><br><span class="app-version" title="Версия Matthew Music">Версия 1.0.7</span></div>
   </aside>
 
   <main class="main" id="main">
@@ -511,7 +511,7 @@ function dbWrite(ops){
     const tx=state.db.transaction(STORE,'readwrite');
     const s=tx.objectStore(STORE);
     for(const op of ops){if('put' in op)s.put(op.put);else s.delete(op.del)}
-    tx.oncomplete=()=>res();
+    tx.oncomplete=()=>{window.dispatchEvent(new Event('mm-db-change'));res()};
     tx.onerror=()=>rej(tx.error);
     tx.onabort=()=>rej(tx.error||new Error('Транзакция прервана'));
   });
@@ -533,6 +533,37 @@ async function loadLibrary(){
 }
 
 /* ================= local settings & session ================= */
+async function exportCloudLibrary(user){
+  const tracks=[];
+  for(const track of state.tracks){
+    const {blob,...meta}=track;
+    let cloudPath=track.cloudPath||null;
+    if(blob instanceof Blob)cloudPath=await uploadCloudFile(user.id,'music',track.id,blob,blob.type||'application/octet-stream');
+    tracks.push({...meta,cloudPath});
+  }
+  return {schema:1,tracks};
+}
+async function importCloudLibrary(extra){
+  if(!extra||extra.schema!==1||!Array.isArray(extra.tracks))return;
+  const incoming=[];
+  for(const raw of extra.tracks){
+    if(!raw||typeof raw.id!=='string')continue;
+    const track={...raw};
+    delete track.cloudPath;
+    if(raw.cloudPath){
+      const blob=await downloadCloudFile(raw.cloudPath);
+      track.blob=blob;
+    }
+    incoming.push(track);
+  }
+  const ids=new Set(incoming.map(t=>t.id));
+  const ops=state.tracks.filter(t=>!ids.has(t.id)).map(t=>({del:t.id}));
+  incoming.forEach(t=>ops.push({put:t}));
+  await dbWrite(ops);
+  for(const id of [...objectUrls.keys()])revokeUrl(id);
+  await loadLibrary();
+}
+
 function readJSON(key,fallback){
   try{const v=JSON.parse(localStorage.getItem(key)??'null');return v??fallback}catch{return fallback}
 }
@@ -1645,21 +1676,28 @@ function bindGlobalEvents(){
 }
 
 async function init(){
-  loadLocal();
-  loadSongs();
   bindGlobalEvents();
-  renderView();
   try{
     state.db=await openDB();
+    loadLocal();loadSongs();
     await loadLibrary();
+    const cloud=await import('../shared/cloud.js?v=0.1.7');
+    await cloud.connectCloud({
+      appId:'music',
+      storageKeys:['mm_playlists','mm_history','mm_last_session','mm_volume','mm_songs'],
+      exportExtra:exportCloudLibrary,
+      importExtra:importCloudLibrary,
+      extraEventName:'mm-db-change',
+      onStatus:message=>{let el=$('mmCloudStatus');if(!el){el=document.createElement('span');el.id='mmCloudStatus';el.className='app-version';document.querySelector('.side-foot')?.append(el)}el.textContent=message;}
+    });
+    loadLocal();loadSongs();await loadLibrary();
     state.ready=true;
   }catch(err){
     console.error(err);
-    state.dbError=true;
-    state.ready=true;
-    notify('Хранилище недоступно — библиотека не сохранится между сессиями');
+    if(!state.db){state.dbError=true;state.ready=true;notify('Хранилище недоступно — библиотека не сохранится между сессиями')}
+    else notify('Matthew Cloud: '+(err.message||'ошибка синхронизации'));
   }
-  renderView();
+  state.ready=true;renderView();
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 }
 
