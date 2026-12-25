@@ -27,6 +27,13 @@
       "name": "ADMAKER",
       "type": "app",
       "icon": "AD"
+    },
+    {
+      "id": "matthew-ferm",
+      "path": "Matthew Ferm",
+      "name": "MATTHEW FERM",
+      "type": "game",
+      "icon": "🌱"
     }
   ]
 }
