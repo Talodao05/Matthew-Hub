@@ -1,4 +1,4 @@
-import { STARTING_MONEY, STARTING_BEDS, FIRST_BED_PRICE, BED_PRICE_MULTIPLIER } from './config.js';
+import { STARTING_MONEY, STARTING_BEDS, FIRST_BED_PRICE, BED_PRICE_MULTIPLIER, CROPS } from './config.js';
 import { loadGame, saveGame } from './storage.js';
 
 const saved = loadGame();
@@ -9,21 +9,25 @@ const freshState = () => ({
   beds: Array.from({ length: STARTING_BEDS }, () => ({ cropId: null, plantedAt: null, readyAt: null }))
 });
 
-export const state = saved || freshState();
-state.money = Number.isFinite(Number(state.money)) ? Number(state.money) : STARTING_MONEY;
-state.harvested = Number.isFinite(Number(state.harvested)) ? Number(state.harvested) : 0;
-state.inventory = state.inventory && typeof state.inventory === 'object' ? state.inventory : {};
-for (const [id, count] of Object.entries(state.inventory)) {
-  state.inventory[id] = Math.max(0, Math.floor(Number(count) || 0));
+export const state = saved ? {
+  money: Number.isFinite(Number(saved.money)) ? Math.max(0, Number(saved.money)) : STARTING_MONEY,
+  harvested: Number.isFinite(Number(saved.harvested)) ? Math.max(0, Number(saved.harvested)) : 0,
+  inventory: Object.fromEntries(Object.keys(CROPS).map(id => [id, Math.max(0, Math.floor(Number(saved.inventory?.[id]) || 0))])),
+  beds: saved.beds.map(bed => {
+    const cropId = bed && Object.hasOwn(CROPS, bed.cropId) ? bed.cropId : null;
+    const plantedAt = Number.isFinite(Number(bed?.plantedAt)) && bed?.plantedAt != null ? Number(bed.plantedAt) : null;
+    const readyAt = Number.isFinite(Number(bed?.readyAt)) && bed?.readyAt != null ? Number(bed.readyAt) : null;
+    return cropId ? { cropId, plantedAt, readyAt } : { cropId: null, plantedAt: null, readyAt: null };
+  })
+} : freshState();
+
+while (state.beds.length < STARTING_BEDS) {
+  state.beds.push({ cropId: null, plantedAt: null, readyAt: null });
 }
-state.beds = Array.isArray(state.beds) ? state.beds.map(bed => ({
-  cropId: bed && typeof bed.cropId === 'string' ? bed.cropId : null,
-  plantedAt: Number.isFinite(Number(bed?.plantedAt)) ? Number(bed.plantedAt) : null,
-  readyAt: Number.isFinite(Number(bed?.readyAt)) ? Number(bed.readyAt) : null
-})) : freshState().beds;
-if (!state.beds.length) state.beds = freshState().beds;
 
 export function persist() { saveGame(state); }
+persist();
+
 export function bedPrice() {
   const extraBeds = Math.max(0, state.beds.length - STARTING_BEDS);
   return Math.round(FIRST_BED_PRICE * Math.pow(BED_PRICE_MULTIPLIER, extraBeds));
