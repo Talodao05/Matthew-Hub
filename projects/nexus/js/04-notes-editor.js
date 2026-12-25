@@ -1,3 +1,5 @@
+"use strict";
+
 /* ---------- NotesService (unchanged) ---------- */
 class NotesService {
   constructor(db) { this.db = db; this.notes = new Map(); this.folders = new Map(); this._idx = null; this._vu = null; this.propVersion = 0; }
