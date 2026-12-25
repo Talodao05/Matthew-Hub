@@ -159,11 +159,26 @@ html[data-theme="light"] .actions .primary{background:#20242b;color:#fff;border-
 .setting-select{width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--ui-border);outline:none}
 .settings-modal input[type=checkbox]{padding:0;cursor:pointer}
 
+
+/* v1.3.0 — Matthew Cloud account */
+.auth-back{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;background:#000b;backdrop-filter:blur(16px)}
+.auth-card{width:min(390px,100%);padding:25px;border-radius:20px;background:var(--ui-panel,#171717);border:1px solid var(--ui-border,var(--line));color:var(--ui-text,#f3f3f3);box-shadow:0 24px 90px #000b}
+.auth-card h2{font-size:20px;margin:0 0 8px}.auth-card p{font-size:12px;line-height:1.55;color:var(--ui-muted,#aaa);margin:0 0 18px}
+.auth-card label{display:block;margin:13px 0 6px;color:var(--ui-text,#eee);font-size:12px}
+.auth-card input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--ui-border,#444);background:var(--ui-control,#0c0c0c);color:var(--ui-text,#fff);font:inherit}
+.auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:18px}
+.auth-actions button,.auth-logout{padding:11px;border-radius:10px;border:1px solid var(--ui-border,#444);background:var(--ui-button,#333);color:var(--ui-text,#fff);font-weight:650;cursor:pointer}
+.auth-actions .primary{background:var(--ui-text,#eee);color:var(--ui-panel,#171717)}
+.auth-message{min-height:18px;margin-top:12px!important;color:var(--ui-accent,#b5dc83)!important}
+.auth-user{font-size:11px;color:var(--ui-muted,#aaa);margin-top:15px;overflow-wrap:anywhere}
+.auth-logout{width:100%;margin-top:10px}
+.auth-card button:disabled{opacity:.55;cursor:wait}
+
 </style>
 </head>
 <body>
 <div class="wall"></div>
-<header class="top"><div class="brand">MATTHEW DESKTOP</div><div class="topright"><span id="syncLabel">НЕ СИНХРОНИЗИРОВАНО</span><span id="clock">--:--</span><span id="appVersion" title="Версия Matthew Hub">v1.2.1</span></div></header>
+<header class="top"><div class="brand">MATTHEW DESKTOP</div><div class="topright"><span id="syncLabel">НЕ СИНХРОНИЗИРОВАНО</span><span id="clock">--:--</span><span id="appVersion" title="Версия Matthew Hub">v1.3.0</span></div></header>
 <main class="desktop" id="desktop"></main>
 <div class="status" id="status" role="status" aria-live="polite">Открой настройки и укажи GitHub-репозиторий</div>
 <div class="dockwrap"><nav class="dock">
@@ -195,10 +210,161 @@ html[data-theme="light"] .actions .primary{background:#20242b;color:#fff;border-
   <div class="actions"><button id="settingsReset">Сбросить</button><button class="primary" id="settingsClose">Готово</button></div>
  </section>
 </div>
+
+<div class="auth-back" id="authBack" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+ <section class="auth-card">
+  <h2 id="authTitle">MATTHEW CLOUD</h2>
+  <p>Войди в личный аккаунт, чтобы синхронизировать рабочий стол между устройствами. Пароль хранит Supabase Auth — сайт его не сохраняет.</p>
+  <label for="authEmail">Электронная почта</label>
+  <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com">
+  <label for="authPassword">Пароль</label>
+  <input id="authPassword" type="password" autocomplete="current-password" placeholder="Минимум 8 символов">
+  <div class="auth-actions">
+   <button class="primary" id="authSignIn">Войти</button>
+   <button id="authSignUp">Создать аккаунт</button>
+  </div>
+  <p class="auth-message" id="authMessage" aria-live="polite"></p>
+  <div class="auth-user" id="authUser"></div>
+  <button class="auth-logout" id="authSignOut" hidden>Выйти из аккаунта</button>
+ </section>
+</div>
+
 <div class="menu" id="menu"><button id="openMenu">Открыть</button><button id="visitMenu">Открыть сайт проекта</button><button id="removeMenu">Скрыть с рабочего стола</button></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <script>
 const $=id=>document.getElementById(id);
+
+const CLOUD_URL='https://ysmkqidndlduvqvhgnik.supabase.co';
+const CLOUD_KEY='sb_publishable_BzFU94yQeqqdFKEyV8PLlA_SvG_z58-';
+const cloudClient=window.supabase.createClient(CLOUD_URL,CLOUD_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+let cloudUser=null,cloudSaveTimer=null,cloudPollTimer=null,cloudUpdatedAt=0,cloudApplying=false;
+const nativeStorageSet=Storage.prototype.setItem;
+Storage.prototype.setItem=function(key,value){
+ nativeStorageSet.call(this,key,value);
+ if(this===localStorage&&String(key).startsWith('md_')&&!cloudApplying&&cloudUser)scheduleCloudSave();
+};
+function cloudLocalData(){
+ const data={};
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i);
+  if(key&&key.startsWith('md_'))data[key]=localStorage.getItem(key);
+ }
+ return data;
+}
+function applyCloudData(data){
+ const values=data&&data.keys&&typeof data.keys==='object'?data.keys:{};
+ cloudApplying=true;
+ try{
+  for(let i=localStorage.length-1;i>=0;i--){
+   const key=localStorage.key(i);
+   if(key&&key.startsWith('md_'))localStorage.removeItem(key);
+  }
+  Object.entries(values).forEach(([key,value])=>{
+   if(key.startsWith('md_')&&typeof value==='string')nativeStorageSet.call(localStorage,key,value);
+  });
+ }finally{cloudApplying=false}
+ applyIconScale(localStorage.getItem(SCALE_KEY)||100);
+ applyTheme(localStorage.getItem(PREF.theme)||'midnight');
+ applyDockOpacity(localStorage.getItem(PREF.dock)||75);
+ applyGrid(localStorage.getItem(PREF.grid)==='1');
+ configureAutoSync();
+ render();
+}
+function showAuth(message=''){
+ $('authBack').style.display='flex';
+ $('authMessage').textContent=message;
+ $('authUser').textContent='';
+ $('authSignOut').hidden=true;
+}
+function hideAuth(){
+ $('authBack').style.display='none';
+}
+function setAuthBusy(busy){
+ ['authSignIn','authSignUp'].forEach(id=>{$(id).disabled=busy});
+}
+async function cloudLoad(){
+ if(!cloudUser)return;
+ setStatus('Загружаю Matthew Cloud…');
+ const {data:row,error}=await cloudClient.from('app_sync').select('data,updated_at').eq('user_id',cloudUser.id).eq('app_id','desktop').maybeSingle();
+ if(error)throw error;
+ if(row){
+  applyCloudData(row.data);
+  cloudUpdatedAt=Date.parse(row.updated_at)||Date.now();
+  setStatus('Matthew Cloud подключён · данные загружены');
+ }else{
+  await cloudSaveNow();
+  setStatus('Matthew Cloud подключён · начальная копия создана');
+ }
+}
+async function cloudSaveNow(){
+ if(!cloudUser)return;
+ const stamp=new Date().toISOString();
+ const {error}=await cloudClient.from('app_sync').upsert({
+  user_id:cloudUser.id,
+  app_id:'desktop',
+  data:{schema:1,keys:cloudLocalData()},
+  updated_at:stamp
+ },{onConflict:'user_id,app_id'});
+ if(error)throw error;
+ cloudUpdatedAt=Date.parse(stamp)||Date.now();
+ setStatus('Matthew Cloud · сохранено '+new Date(stamp).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}));
+}
+function scheduleCloudSave(){
+ if(cloudSaveTimer)clearTimeout(cloudSaveTimer);
+ cloudSaveTimer=setTimeout(async()=>{
+  cloudSaveTimer=null;
+  try{await cloudSaveNow()}catch(error){setStatus('Ошибка облачного сохранения: '+error.message);console.error(error)}
+ },1200);
+}
+async function cloudRefresh(){
+ if(!cloudUser||cloudSaveTimer)return;
+ try{
+  const {data:row,error}=await cloudClient.from('app_sync').select('data,updated_at').eq('user_id',cloudUser.id).eq('app_id','desktop').maybeSingle();
+  if(error)throw error;
+  const remoteTime=row?Date.parse(row.updated_at)||0:0;
+  if(row&&remoteTime>cloudUpdatedAt){
+   applyCloudData(row.data);
+   cloudUpdatedAt=remoteTime;
+   setStatus('Matthew Cloud · получены изменения с другого устройства');
+  }
+ }catch(error){setStatus('Облачная синхронизация: '+error.message);console.error(error)}
+}
+async function handleAuthState(session){
+ cloudUser=session?.user||null;
+ if(!cloudUser){cloudUpdatedAt=0;showAuth();return}
+ hideAuth();
+ $('authUser').textContent='Аккаунт: '+(cloudUser.email||'');
+ try{await cloudLoad()}catch(error){showAuth('Не удалось загрузить облако: '+error.message);console.error(error)}
+}
+$('authSignIn').onclick=async()=>{
+ const email=$('authEmail').value.trim(),password=$('authPassword').value;
+ if(!email||!password){$('authMessage').textContent='Введи почту и пароль.';return}
+ setAuthBusy(true);$('authMessage').textContent='Входим…';
+ const {error}=await cloudClient.auth.signInWithPassword({email,password});
+ setAuthBusy(false);
+ if(error)$('authMessage').textContent=error.message;
+};
+$('authSignUp').onclick=async()=>{
+ const email=$('authEmail').value.trim(),password=$('authPassword').value;
+ if(!email||!password){$('authMessage').textContent='Введи почту и пароль.';return}
+ if(password.length<8){$('authMessage').textContent='Пароль должен быть не короче 8 символов.';return}
+ setAuthBusy(true);$('authMessage').textContent='Создаю аккаунт…';
+ const {data,error}=await cloudClient.auth.signUp({email,password});
+ setAuthBusy(false);
+ if(error){$('authMessage').textContent=error.message;return}
+ if(!data.session)$('authMessage').textContent='Письмо для подтверждения отправлено на '+email+'. Подтверди почту и затем войди.';
+ else $('authMessage').textContent='Аккаунт создан.';
+};
+$('authSignOut').onclick=async()=>{const {error}=await cloudClient.auth.signOut();if(error)$('authMessage').textContent=error.message};
+cloudClient.auth.onAuthStateChange((_event,session)=>{handleAuthState(session)});
+(async()=>{
+ const {data:{session},error}=await cloudClient.auth.getSession();
+ if(error){showAuth(error.message);return}
+ await handleAuthState(session);
+ cloudPollTimer=setInterval(cloudRefresh,30000);
+})();
+
 const config={owner:"Talodao05",repo:"Matthew-Hub",interval:5};
 let projects=[], selected=null, timer=null;
 const iconFor={
@@ -373,7 +539,7 @@ applyDockOpacity(localStorage.getItem(PREF.dock)||75);
 applyGrid(localStorage.getItem(PREF.grid)==='1');
 if(localStorage.getItem(PREF.auto)===null)localStorage.setItem(PREF.auto,'1');
 configureAutoSync();
-$('syncBtn').onclick=sync;$('githubBtn').onclick=()=>window.open('https://github.com/Talodao05/Matthew-Hub','_blank','noopener');
+$('syncBtn').onclick=async()=>{await sync();await cloudRefresh()};$('githubBtn').onclick=()=>window.open('https://github.com/Talodao05/Matthew-Hub','_blank','noopener');
 $('openMenu').onclick=()=>{if(selected)openProject(selected);$('menu').style.display='none'};
 $('visitMenu').onclick=()=>{if(selected)openProject(selected);$('menu').style.display='none'};
 $('removeMenu').onclick=()=>{if(selected){const h=JSON.parse(localStorage.getItem('md_hidden')||'[]');h.push(selected.id);localStorage.setItem('md_hidden',JSON.stringify([...new Set(h)]));render()}$('menu').style.display='none'};
