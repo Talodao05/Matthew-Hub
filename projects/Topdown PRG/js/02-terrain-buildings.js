@@ -467,8 +467,10 @@ function generateTerrain() {
   placeWolfPack();
   BR_X0 = Math.round(WORLD_W * 0.5);
   BR_Y0 = pathY(0.5);
-  terrainCanvas.width = WORLD_W;
-  terrainCanvas.height = WORLD_H;
+  const terrainScale = 0.5;
+  terrainCanvas.width = Math.ceil(WORLD_W * terrainScale);
+  terrainCanvas.height = Math.ceil(WORLD_H * terrainScale);
+  tctx.setTransform(terrainScale, 0, 0, terrainScale, 0, 0);
   obstacles.length = 0;
   const rng = mulberry32(20240101);
   placeHouse();
