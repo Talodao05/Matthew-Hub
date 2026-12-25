@@ -2,6 +2,8 @@ import { STARTING_MONEY, STARTING_BEDS, FIRST_BED_PRICE, BED_PRICE_MULTIPLIER } 
 import { loadGame, saveGame } from './storage.js';
 
 const saved = loadGame();
+// Переводим только нетронутое стартовое сохранение на новую стартовую сумму.
+if (saved && saved.harvested === 0 && saved.money === 100 && saved.beds.every(bed => !bed.cropId)) saved.money = STARTING_MONEY;
 export const state = saved || {
   money: STARTING_MONEY,
   harvested: 0,
