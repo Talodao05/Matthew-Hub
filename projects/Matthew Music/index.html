@@ -394,6 +394,7 @@ const state={
   visible:{ids:[],type:'list',name:''},
   search:'',shuffle:false,repeat:0,
 };
+let cloudFiles=null;
 const ephemeral=new Map();   // Zaycev tracks that are not in the library
 const objectUrls=new Map();  // track id -> blob URL (created once, revoked on delete)
 const zaycev={query:'',status:'idle',results:[],error:'',abort:null,timer:0,cache:new Map()};
@@ -538,7 +539,7 @@ async function exportCloudLibrary(user){
   for(const track of state.tracks){
     const {blob,...meta}=track;
     let cloudPath=track.cloudPath||null;
-    if(blob instanceof Blob)cloudPath=await uploadCloudFile(user.id,'music',track.id,blob,blob.type||'application/octet-stream');
+    if(blob instanceof Blob)cloudPath=await cloudFiles.uploadCloudFile(user.id,'music',track.id,blob,blob.type||'application/octet-stream');
     tracks.push({...meta,cloudPath});
   }
   return {schema:1,tracks};
@@ -551,7 +552,7 @@ async function importCloudLibrary(extra){
     const track={...raw};
     delete track.cloudPath;
     if(raw.cloudPath){
-      const blob=await downloadCloudFile(raw.cloudPath);
+      const blob=await cloudFiles.downloadCloudFile(raw.cloudPath);
       track.blob=blob;
     }
     incoming.push(track);
@@ -1681,8 +1682,8 @@ async function init(){
     state.db=await openDB();
     loadLocal();loadSongs();
     await loadLibrary();
-    const cloud=await import('../shared/cloud.js?v=0.1.7');
-    await cloud.connectCloud({
+    cloudFiles=await import('../shared/cloud.js?v=0.1.7');
+    await cloudFiles.connectCloud({
       appId:'music',
       storageKeys:['mm_playlists','mm_history','mm_last_session','mm_volume','mm_songs'],
       exportExtra:exportCloudLibrary,
