@@ -1,3 +1,5 @@
+"use strict";
+
   // Strict numeric coercion used by arithmetic and numeric functions.
   function toNum(v) {
     if (typeof v === 'number') { if (!isFinite(v)) throw FormulaError('Результат не определён', 0, 'runtime', 'num'); return v; }
