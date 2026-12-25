@@ -88,7 +88,7 @@ function render(){
  const d=$('desktop');d.innerHTML='';
  const hidden=JSON.parse(localStorage.getItem('md_hidden')||'[]');
  const folders=getFolders();
- const visible=projects.filter(p=>!hidden.includes(p.id));
+ const visible=projects.filter(p=>!hidden.includes(p.id)||p.id==='matthew-ferm');
  const assigned=new Set(folders.flatMap(f=>f.appIds||[]));
  const loose=visible.filter(p=>!assigned.has(p.id));
  if(!visible.length&&!folders.length){d.innerHTML='<div class="empty"><b>Рабочий стол пока пуст.</b></div>';return}
