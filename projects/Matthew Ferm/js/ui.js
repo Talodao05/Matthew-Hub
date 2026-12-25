@@ -21,7 +21,7 @@ export function render() {
     const left = Math.max(0, Math.ceil((bed.readyAt - Date.now()) / 1000));
     return `<article class="bed planted" data-bed="${index}">
       <span class="bed-number">Грядка ${index + 1}</span>
-      <div class="planted-slot"><span class="crop-emoji" style="--growth:${.55 + progress * .45}">${crop.emoji}</span></div>
+      <div class="planted-slot"><span class="crop-emoji" data-crop-growth="${index}" style="--growth:${.35 + progress * .65}">${crop.emoji}</span></div>
       <div class="bed-details"><b>${crop.name}</b><span class="timer" data-timer="${index}">${ready ? 'Готово' : left + ' сек.'}</span></div>
       <div class="progress-track"><div class="progress-fill" data-progress="${index}" style="width:${Math.round(progress*100)}%"></div></div>
       <button class="collect" data-collect="${index}" ${ready ? '' : 'disabled'}>${ready ? 'Собрать +' + crop.harvestPrice + ' 🪙' : 'Растёт'}</button>
@@ -151,6 +151,8 @@ export function updateGrowth() {
     const timer = document.querySelector(`[data-timer="${index}"]`);
     const button = document.querySelector(`[data-collect="${index}"]`);
     if (fill) fill.style.width = Math.round(progress * 100) + '%';
+    const plant = document.querySelector(`[data-crop-growth="${index}"]`);
+    if (plant) plant.style.setProperty('--growth', (.35 + progress * .65).toFixed(3));
     if (timer) timer.textContent = ready ? 'Готово' : left + ' сек.';
     if (button && ready && button.disabled) {
       button.disabled = false;
