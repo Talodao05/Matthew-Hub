@@ -858,7 +858,6 @@ function drawScorpion() {
   }
   for (const sp of SCORP_SPITS) drawScorpSpit(sp);
   const open = (B.state === 'sting' || B.state === 'spit') ? 0.9 : 0.35 + 0.12 * Math.sin(B.ph * 3);
-  const wob = Math.sin(B.ph * 9);
   const body = B.flash > 0 ? '#e8c890' : '#b07a3e', head = B.flash > 0 ? '#f2dca8' : '#c99150';
   const ink = '#2a1808';
   ctx.save();
