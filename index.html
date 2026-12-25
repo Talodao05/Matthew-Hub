@@ -96,7 +96,11 @@ function render(){
  folders.sort((a,b)=>{const ai=folderOrder.indexOf(a.id),bi=folderOrder.indexOf(b.id);return (ai<0?999:ai)-(bi<0?999:bi)});
  const visible=projects.filter(p=>!hidden.includes(p.id)||p.id==='matthew-ferm');
  const assigned=new Set(folders.flatMap(f=>f.appIds||[]));
- const loose=visible.filter(p=>!assigned.has(p.id));
+ const order=JSON.parse(localStorage.getItem('md_order')||'[]');
+ const loose=visible.filter(p=>!assigned.has(p.id)).sort((a,b)=>{
+  const ai=order.indexOf(a.id),bi=order.indexOf(b.id);
+  return (ai<0?999:ai)-(bi<0?999:bi);
+ });
  if(!visible.length&&!folders.length){d.innerHTML='<div class="empty"><b>Рабочий стол пока пуст.</b></div>';return}
  function makeAppTile(p){
   const el=document.createElement('div');el.className='tile';el.draggable=true;el.dataset.id=p.id;el.setAttribute('role','link');el.tabIndex=0;el.setAttribute('aria-label','Запустить '+p.name);
@@ -127,6 +131,7 @@ function render(){
   const isApp=e.dataTransfer.types.includes('application/x-matthew-app');
   if(!isFolder&&!isApp)return;
   e.preventDefault();
+  e.dataTransfer.dropEffect='move';
   const target=e.target.closest(isFolder?'.folder-zone':'.tile');
   document.querySelectorAll('.drop-before,.drop-after').forEach(n=>n.classList.remove('drop-before','drop-after'));
   if(target&&!target.classList.contains('dragging')){
@@ -140,37 +145,33 @@ function render(){
    e.preventDefault();
    const ids=getFolders().map(f=>f.id);
    const from=ids.indexOf(folderId);
-   if(from<0)return;
-   if(e.target.closest('.folder-zone'))return;
+   if(from<0||e.target.closest('.folder-zone'))return;
+   const target=e.target.closest('.tile');
+   if(target)return;
    const rect=d.getBoundingClientRect();
    const x=e.clientX-rect.left,y=e.clientY-rect.top;
-   const candidates=[...d.querySelectorAll(':scope > .folder-zone')].filter(el=>el.dataset.folder!==folderId);
-   let insertAt=candidates.length;
-   for(let i=0;i<candidates.length;i++){
-    const r=candidates[i].getBoundingClientRect();
-    if(y<r.top-rect.top+r.height/2||(Math.abs(y-(r.top-rect.top+r.height/2))<r.height/2&&x<r.left-rect.left+r.width/2)){insertAt=i;break}
-   }
-   ids.splice(from,1);
-   ids.splice(Math.max(0,Math.min(ids.length,insertAt)),0,folderId);
-   localStorage.setItem('md_folder_order',JSON.stringify(ids));
-   render();return;
+   const nodes=[...d.querySelectorAll(':scope > .folder-zone')].filter(el=>el.dataset.folder!==folderId);
+   let insertAt=nodes.findIndex(el=>{const r=el.getBoundingClientRect();return y<r.top-rect.top+r.height/2||(Math.abs(y-(r.top-rect.top+r.height/2))<r.height/2&&x<r.left-rect.left+r.width/2)});
+   if(insertAt<0)insertAt=nodes.length;
+   ids.splice(from,1);ids.splice(Math.min(insertAt,ids.length),0,folderId);
+   localStorage.setItem('md_folder_order',JSON.stringify(ids));render();return;
   }
   const id=e.dataTransfer.getData('application/x-matthew-app')||e.dataTransfer.getData('text/plain');
   if(!id)return;
   e.preventDefault();
   const dragged=window.__draggedApp;
+  if(!dragged)return;
   const target=e.target.closest('.tile');
-  if(dragged){
-   if(target&&target!==dragged&&target.parentElement===d){
-    const rect=target.getBoundingClientRect();
-    d.insertBefore(dragged,e.clientX<rect.left+rect.width/2?target:target.nextSibling);
-   }else if(dragged.parentElement!==d){
-    d.appendChild(dragged);
-   }
+  if(target&&target!==dragged&&target.parentElement===d){
+   const r=target.getBoundingClientRect();
+   const before=e.clientX<r.left+r.width/2;
+   d.insertBefore(dragged,before?target:target.nextElementSibling);
+  }else if(dragged.parentElement!==d){
+   d.appendChild(dragged);
   }
-  const finalOrder=[...d.querySelectorAll(':scope > .tile')].map(el=>el.dataset.id).filter(Boolean);
+  const newOrder=[...d.querySelectorAll(':scope > .tile')].map(el=>el.dataset.id).filter(Boolean);
   const oldOrder=JSON.parse(localStorage.getItem('md_order')||'[]');
-  localStorage.setItem('md_order',JSON.stringify([...finalOrder,...oldOrder.filter(x=>!finalOrder.includes(x))]));
+  localStorage.setItem('md_order',JSON.stringify([...newOrder,...oldOrder.filter(x=>!newOrder.includes(x))]));
   saveFolders(getFolders().map(f=>({...f,appIds:(f.appIds||[]).filter(x=>x!==id)})));
   document.querySelectorAll('.drop-before,.drop-after').forEach(n=>n.classList.remove('drop-before','drop-after'));
   render();
