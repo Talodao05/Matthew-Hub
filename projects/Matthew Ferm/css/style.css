@@ -42,3 +42,25 @@ main{display:grid;grid-template-columns:270px minmax(0,1fr);grid-template-areas:
  .bed{height:138px}
 }
 @media(max-width:420px){.beds{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* v0.3 — магазин/инвентарь и посадка перетаскиванием */
+.panel-tabs{display:flex;gap:7px;margin:-2px 0 12px;padding:4px;background:#111e14;border:1px solid var(--line);border-radius:12px}
+.panel-tab{flex:1;border:0;border-radius:9px;padding:9px 7px;background:transparent;color:var(--muted);font:700 11px 'DM Sans';cursor:pointer}
+.panel-tab.active{background:#30472c;color:var(--green)}
+.panel-tab span{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:4px;padding:0 4px;border-radius:8px;background:#ffffff12;color:var(--text);font-size:9px}
+.inventory-note,.inventory-empty{font-size:10px;color:var(--muted);line-height:1.5}
+.inventory-empty{padding:14px 4px}
+.inventory-seed{cursor:grab;touch-action:pan-y;user-select:none}
+.inventory-seed:active{cursor:grabbing}
+.seed-count{color:var(--green);font-size:13px}
+.empty-bed{height:104px;min-height:104px;justify-content:flex-start;cursor:default;transition:border-color .15s,background .15s}
+.empty-bed .bed-number{font-size:11px;letter-spacing:0;color:#c0d1b6}
+.empty-bed.drop-target{border-color:var(--green);background:#304a30;box-shadow:0 0 0 2px #b5dc8340}
+.add-bed-card{height:104px;min-height:104px;align-items:center;justify-content:center;gap:5px;border:1px dashed #657e55;background:#1a2a1d;color:var(--text);cursor:pointer}
+.add-bed-card:disabled{opacity:.4;cursor:not-allowed}
+.add-bed-plus{font-size:25px;color:var(--green);line-height:1}
+.add-bed-card b{font-size:11px}
+.add-bed-card strong{font-size:10px;color:var(--gold)}
+.drag-ghost{position:fixed;z-index:1000;pointer-events:none;transform:translate(-50%,-50%);font-size:36px;filter:drop-shadow(0 5px 8px #0009)}
+[hidden]{display:none!important}
+@media(max-width:760px){.empty-bed,.add-bed-card{height:90px;min-height:90px}.panel-tabs{margin-bottom:10px}}
