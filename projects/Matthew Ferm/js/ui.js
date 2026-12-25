@@ -76,9 +76,12 @@ $('#beds')?.addEventListener('click', event => {
 $('#inventory-list')?.addEventListener('dragstart', event => {
   const card = event.target.closest('[data-drag-seed]');
   if (!card || !event.dataTransfer) return;
+  event.dataTransfer.setData('application/x-matthew-seed', card.dataset.dragSeed);
   event.dataTransfer.setData('text/plain', card.dataset.dragSeed);
   event.dataTransfer.effectAllowed = 'copy';
+  window.__draggedSeedId = card.dataset.dragSeed;
 });
+$('#inventory-list')?.addEventListener('dragend', () => { window.__draggedSeedId = null; });
 $('#beds')?.addEventListener('dragover', event => {
   const bed = event.target.closest('[data-drop-bed]');
   if (!bed) return;
@@ -94,7 +97,8 @@ $('#beds')?.addEventListener('drop', event => {
   if (!bed) return;
   event.preventDefault();
   bed.classList.remove('drop-target');
-  plantAt(bed, event.dataTransfer?.getData('text/plain'));
+  const cropId = event.dataTransfer?.getData('application/x-matthew-seed') || event.dataTransfer?.getData('text/plain') || window.__draggedSeedId;
+  plantAt(bed, cropId);
 });
 
 $('#inventory-list')?.addEventListener('pointerdown', event => {
