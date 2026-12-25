@@ -7,6 +7,17 @@ let activePanel = 'shop';
 let pointerDrag = null;
 let dragStarted = false;
 
+function growthStage(progress) {
+  if (progress < 0.25) return '🌱';
+  if (progress < 0.6) return '🌿';
+  if (progress < 1) return '🌾';
+  return null;
+}
+
+function cropVisual(crop, progress) {
+  return growthStage(progress) || crop.emoji;
+}
+
 export function render() {
   $('#money').textContent = Math.floor(state.money).toLocaleString('ru-RU');
   const price = bedPrice();
@@ -21,7 +32,7 @@ export function render() {
     const left = Math.max(0, Math.ceil((bed.readyAt - Date.now()) / 1000));
     return `<article class="bed planted" data-bed="${index}">
       <span class="bed-number">Грядка ${index + 1}</span>
-      <div class="planted-slot"><span class="crop-emoji" data-crop-growth="${index}" style="--growth:${.35 + progress * .65}">${crop.emoji}</span></div>
+      <div class="planted-slot"><span class="crop-emoji" data-crop-growth="${index}" data-stage="${growthStage(progress) || crop.emoji}" style="--growth:${.35 + progress * .65}">${cropVisual(crop, progress)}</span></div>
       <div class="bed-details"><b>${crop.name}</b><span class="timer" data-timer="${index}">${ready ? 'Готово' : left + ' сек.'}</span></div>
       <div class="progress-track"><div class="progress-fill" data-progress="${index}" style="width:${Math.round(progress*100)}%"></div></div>
       <button class="collect" data-collect="${index}" ${ready ? '' : 'disabled'}>${ready ? 'Собрать +' + crop.harvestPrice + ' 🪙' : 'Растёт'}</button>
@@ -152,7 +163,17 @@ export function updateGrowth() {
     const button = document.querySelector(`[data-collect="${index}"]`);
     if (fill) fill.style.width = Math.round(progress * 100) + '%';
     const plant = document.querySelector(`[data-crop-growth="${index}"]`);
-    if (plant) plant.style.setProperty('--growth', (.35 + progress * .65).toFixed(3));
+    if (plant) {
+      plant.style.setProperty('--growth', (.35 + progress * .65).toFixed(3));
+      const nextStage = growthStage(progress) || CROPS[bed.cropId].emoji;
+      if (plant.dataset.stage !== nextStage) {
+        plant.dataset.stage = nextStage;
+        plant.textContent = nextStage;
+        plant.classList.remove('stage-change');
+        void plant.offsetWidth;
+        plant.classList.add('stage-change');
+      }
+    }
     if (timer) timer.textContent = ready ? 'Готово' : left + ' сек.';
     if (button && ready && button.disabled) {
       button.disabled = false;
