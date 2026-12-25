@@ -43,5 +43,6 @@ function handleBuyBed() {
   notify('Новая грядка куплена!');
 }
 window.addEventListener('farm-message', event => notify(event.detail));
+window.addEventListener('farm-plant-drop', event => handlePlant(event.detail.index, event.detail.cropId));
 refresh();
 setInterval(updateGrowth, 150);
