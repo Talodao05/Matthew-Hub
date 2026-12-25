@@ -52,10 +52,10 @@ label{display:block;font-size:12px;color:#bbb;margin:12px 0 6px}input{width:100%
 .folder-empty{font-size:10px;color:#85858e;padding:8px 2px}
 .dock .folder-create{font-size:18px;background:#3c4935}
 .tile.dragging{opacity:.72;z-index:30;transform:scale(1.06);filter:brightness(1.2)}
-.tile,.folder-zone{transition:transform .22s cubic-bezier(.2,.8,.2,1),background .18s,border-color .18s,box-shadow .18s,opacity .18s}
-.tile.drop-before,.folder-zone.drop-before{transform:translateX(-8px)}
-.tile.drop-after,.folder-zone.drop-after{transform:translateX(8px)}
-.tile-version{font-size:8px!important;color:#8f9a8d!important;line-height:1!important}
+.tile,.folder-zone{transition:background .18s,border-color .18s,box-shadow .18s,opacity .18s}
+.tile.drop-before,.folder-zone.drop-before{outline:2px solid #a6d879;outline-offset:2px}
+.tile.drop-after,.folder-zone.drop-after{outline:2px solid #a6d879;outline-offset:2px}
+
 </style>
 </head>
 <body>
@@ -100,7 +100,7 @@ function render(){
  if(!visible.length&&!folders.length){d.innerHTML='<div class="empty"><b>Рабочий стол пока пуст.</b></div>';return}
  function makeAppTile(p){
   const el=document.createElement('div');el.className='tile';el.draggable=true;el.dataset.id=p.id;el.setAttribute('role','link');el.tabIndex=0;el.setAttribute('aria-label','Запустить '+p.name);
-  el.innerHTML=`<div class="ico" aria-hidden="true">${iconForProject(p)}</div><span></span>${p.version?`<small class="tile-version">${p.version}</small>`:""}`;el.querySelector('span').textContent=p.name;
+  el.innerHTML=`<div class="ico" aria-hidden="true">${iconForProject(p)}</div><span></span>`;el.querySelector('span').textContent=p.name;
   el.addEventListener('click',()=>openProject(p));
   el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openProject(p)}});
   el.addEventListener('dragstart',e=>{e.stopPropagation();e.dataTransfer.clearData();e.dataTransfer.setData('application/x-matthew-app',p.id);e.dataTransfer.setData('text/plain',p.id);e.dataTransfer.effectAllowed='move';el.classList.add('dragging');window.__draggedApp=el});
