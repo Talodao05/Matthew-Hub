@@ -400,6 +400,12 @@ function loadGame() {
       player.y = clamp(p.y, 0, WORLD_H);
     }
     resumeEast = d.loc === 'east' ? { x: player.x, y: player.y } : null;
+    if (d.loc === 'east') {
+      ensureEast();
+      const savedStones = Array.isArray(d.zoneStones?.active) ? d.zoneStones.active : d.stonesTaken;
+      if (Array.isArray(savedStones)) for (const i of savedStones) if (EAST.store?.stones?.[i]) EAST.store.stones[i].taken = true;
+      if (Array.isArray(d.groundLoot)) EAST.store.groundLoot = d.groundLoot.filter(item => item && ITEMS[item.id] && Number.isFinite(item.x) && Number.isFinite(item.y)).map(item => ({x:item.x,y:item.y,t:num(item.t,0),bob:num(item.bob,0),id:item.id}));
+    }
     mineDoorOpen = !!d.mineDoorOpen;
     homeOwned = !!d.homeOwned || !!(d.quest && d.quest.done && d.quest.done.boss);   // старые сохранения: квест босса уже выполнен
     ritualCircleOwned = !!d.ritualCircle;
