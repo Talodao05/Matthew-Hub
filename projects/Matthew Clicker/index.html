@@ -9,9 +9,9 @@
 </head>
 <body>
   <div class="wrap">
-    <header class="top"><div class="brand">MATTHEW / LABS</div><div class="tag">BETA · v0.2</div></header>
+    <header class="top"><div class="brand">MATTHEW / LABS</div><div class="tag">BETA · v0.3</div></header>
     <div class="page-title">
-      <div><h1>Matthew Clicker<span>.</span></h1><p>Кликай, прокачивайся, становись богаче.</p></div>
+      <div><h1>Matthew Clicker<span>.</span></h1><p>Просто кликай. Смотри, как растёт твой баланс.</p></div>
       <div class="wallet"><small>ТВОИ МОНЕТЫ</small><b id="coins">0</b><span>🪙</span></div>
     </div>
     <nav class="tabs" aria-label="Разделы игры">
@@ -23,17 +23,11 @@
       <section class="tab-page active" id="page-game">
         <div class="quick-stats">
           <div class="stat"><small>ЗА КЛИК</small><b id="power">+1</b></div>
-          <div class="stat"><small>В СЕКУНДУ</small><b id="cps">0</b></div>
-          <div class="stat"><small>КЛИКОВ</small><b id="clicksMini">0</b></div>
+          
+          
         </div>
         <div class="game-layout">
           <section class="panel clickzone" id="zone"><button class="coin" id="coin" aria-label="Получить монеты"><span>M</span></button><div class="hint">НАЖИМАЙ НА МОНЕТУ</div></section>
-          <section class="panel shop">
-            <div class="sectionhead"><div><h2>Магазин апгрейдов</h2><p>Становись сильнее с каждым улучшением.</p></div><small>UPGRADES</small></div>
-            <div class="upgrade"><div class="uicon">👆</div><div class="uinfo"><b>Сильный палец</b><small>+1 монета за клик · ур. <span id="fingerLvl">0</span></small></div><button class="buy" id="fingerBuy">15 🪙</button></div>
-            <div class="upgrade"><div class="uicon">🤖</div><div class="uinfo"><b>Автокликер</b><small>+1 монета в секунду · ур. <span id="autoLvl">0</span></small></div><button class="buy" id="autoBuy">50 🪙</button></div>
-            <div class="upgrade"><div class="uicon">⚡</div><div class="uinfo"><b>Перегрузка</b><small>+5 монет за клик · ур. <span id="boostLvl">0</span></small></div><button class="buy" id="boostBuy">250 🪙</button></div>
-          </section>
         </div>
         <section class="panel goal-panel"><div class="sectionhead"><div><h2>Следующая цель</h2><p id="goalHint">Заработай первые 100 монет.</p></div><b id="goalText">100 🪙</b></div><div class="progress"><div class="bar" id="goalBar"></div></div></section>
       </section>
@@ -43,9 +37,8 @@
           <article class="panel stat-card"><small>ВСЕГО ЗАРАБОТАНО</small><b id="total">0</b><span>🪙 монет</span></article>
           <article class="panel stat-card"><small>ТЕКУЩИЙ БАЛАНС</small><b id="balance">0</b><span>🪙 монет</span></article>
           <article class="panel stat-card"><small>ВСЕГО КЛИКОВ</small><b id="clicks">0</b><span>нажатий</span></article>
-          <article class="panel stat-card"><small>АПГРЕЙДОВ КУПЛЕНО</small><b id="upgrades">0</b><span>улучшений</span></article>
-          <article class="panel stat-card"><small>СИЛА КЛИКА</small><b id="statPower">+1</b><span>монет за нажатие</span></article>
-          <article class="panel stat-card"><small>АВТОДОХОД</small><b id="statCps">0</b><span>монет в секунду</span></article>
+          <article class="panel stat-card"><small>МОНЕТ ЗА КЛИК</small><b>+1</b><span>за каждое нажатие</span></article>
+          <article class="panel stat-card"><small>ДОСТИЖЕНИЙ ОТКРЫТО</small><b id="statsAchievements">0</b><span>из 8 доступных</span></article>
         </div>
         <div class="panel reset-panel"><div><b>Начать с нуля?</b><p>Весь прогресс и достижения будут сброшены.</p></div><button class="reset" id="reset">СБРОСИТЬ ПРОГРЕСС</button></div>
       </section>
