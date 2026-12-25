@@ -1020,7 +1020,6 @@ function drawScorpion() {
   }
   for (const sp of SCORP_SPITS) drawScorpSpit(sp);
   const open = (B.state === 'sting' || B.state === 'spit') ? 0.9 : 0.35 + 0.12 * Math.sin(B.ph * 3);
-  const wob = Math.sin(B.ph * 9);
   const body = B.flash > 0 ? '#e8c890' : '#b07a3e', head = B.flash > 0 ? '#f2dca8' : '#c99150';
   const ink = '#2a1808';
   ctx.save();
@@ -5567,7 +5566,6 @@ function drawMageTower(t) { drawMageTowerG(ctx, t); }
 // 5 комнат с разным видом; ветвящаяся схема, случайная при каждом входе. Вход — E у двери, выход — через южный проём входного зала
 const TOWER_INT = { W: 1000, H: 620, T: 30, DOOR: 110, nodes: [], cur: 0, rooms: [], room: null, saved: null, from: null, doorOut: null, bolts: [] };
 const TOWER_ROOM_NAMES = ['Входной зал', 'Библиотека', 'Алхимическая', 'Зал рун', 'Кладовая', 'Комната босса'];
-const TOWER_ROOM_FLOOR = ['#4a4742', '#5a3f28', '#2f4a3a', '#3b2a55', '#4a3d2e', '#2a1d3a'];
 const TOWER_DIRS = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
 const TOWER_OPP = { N: 'S', S: 'N', E: 'W', W: 'E' };
 const TOWER_ARRIVE = {
