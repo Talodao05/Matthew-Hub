@@ -60,7 +60,7 @@ label{display:block;font-size:12px;color:#bbb;margin:12px 0 6px}input{width:100%
 </head>
 <body>
 <div class="wall"></div>
-<header class="top"><div class="brand">MATTHEW DESKTOP</div><div class="topright"><span id="syncLabel">НЕ СИНХРОНИЗИРОВАНО</span><span id="clock">--:--</span><span id="appVersion" title="Версия Matthew Hub">v1.1.1</span></div></header>
+<header class="top"><div class="brand">MATTHEW DESKTOP</div><div class="topright"><span id="syncLabel">НЕ СИНХРОНИЗИРОВАНО</span><span id="clock">--:--</span><span id="appVersion" title="Версия Matthew Hub">v1.1.2</span></div></header>
 <main class="desktop" id="desktop"></main>
 <div class="status" id="status" role="status" aria-live="polite">Открой настройки и укажи GitHub-репозиторий</div>
 <div class="dockwrap"><nav class="dock">
@@ -127,7 +127,7 @@ function render(){
  });
  loose.forEach(p=>d.appendChild(makeAppTile(p)));
  d.ondragover=e=>{
-  const isFolder=e.dataTransfer.types.includes('application/x-matthew-folder');
+  const isFolder=e.dataTransfer.types.includes('application/x-matthew-folder')||e.dataTransfer.types.includes('text/plain')&&String(window.__draggedFolderId||'').length>0;
   const isApp=e.dataTransfer.types.includes('application/x-matthew-app');
   if(!isFolder&&!isApp)return;
   e.preventDefault();
@@ -140,31 +140,24 @@ function render(){
   }
  };
  d.ondrop=e=>{
-  const folderId=e.dataTransfer.getData('application/x-matthew-folder');
+  const folderId=e.dataTransfer.getData('application/x-matthew-folder')||window.__draggedFolderId||(String(e.dataTransfer.getData('text/plain')).startsWith('folder:')?e.dataTransfer.getData('text/plain').slice(7):'');
   if(folderId){
-   e.preventDefault();
-   const ids=getFolders().map(f=>f.id);
+   e.preventDefault();e.stopPropagation();
+   const ids=[...d.querySelectorAll(':scope > .folder-zone')].map(el=>el.dataset.folder);
    const from=ids.indexOf(folderId);
    if(from<0)return;
    const targetFolder=e.target.closest('.folder-zone');
-   if(targetFolder){
+   ids.splice(from,1);
+   if(targetFolder&&targetFolder.dataset.folder!==folderId){
     const targetId=targetFolder.dataset.folder;
-    if(targetId===folderId)return;
     const targetIndex=ids.indexOf(targetId);
     if(targetIndex<0)return;
     const r=targetFolder.getBoundingClientRect();
     const before=e.clientY<r.top+r.height/2;
-    ids.splice(from,1);
-    const adjustedTarget=ids.indexOf(targetId);
-    ids.splice(adjustedTarget+(before?0:1),0,folderId);
-    localStorage.setItem('md_folder_order',JSON.stringify(ids));render();return;
-   }
-   const rect=d.getBoundingClientRect();
-   const x=e.clientX-rect.left,y=e.clientY-rect.top;
-   const nodes=[...d.querySelectorAll(':scope > .folder-zone')].filter(el=>el.dataset.folder!==folderId);
-   let insertAt=nodes.findIndex(el=>{const r=el.getBoundingClientRect();return y<r.top-rect.top+r.height/2||(Math.abs(y-(r.top-rect.top+r.height/2))<r.height/2&&x<r.left-rect.left+r.width/2)});
-   if(insertAt<0)insertAt=nodes.length;
-   ids.splice(from,1);ids.splice(Math.min(insertAt,ids.length),0,folderId);
+    ids.splice(targetIndex+(before?0:1),0,folderId);
+   }else if(!targetFolder){
+    ids.push(folderId);
+   }else{return}
    localStorage.setItem('md_folder_order',JSON.stringify(ids));render();return;
   }
   const id=e.dataTransfer.getData('application/x-matthew-app')||e.dataTransfer.getData('text/plain');
