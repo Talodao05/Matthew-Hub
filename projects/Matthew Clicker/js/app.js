@@ -1,4 +1,4 @@
-import { state, costs, clickPower, coinsPerSecond, upgradeCount, format, saveState, loadState, resetState } from "./state.js";
+import { state, format, saveState, loadState, resetState } from "./state.js";
 import { achievements } from "./achievements.js";
 
 const $ = id => document.getElementById(id);
@@ -24,6 +24,7 @@ function renderAchievements() {
   $("achievementCount").textContent = `${unlocked.length}/${achievements.length}`;
   $("achievementProgress").textContent = `${unlocked.length} / ${achievements.length}`;
   $("achievementBar").style.width = `${unlocked.length / achievements.length * 100}%`;
+  $("statsAchievements").textContent = unlocked.length;
   $("achievementList").innerHTML = achievements.map(item => {
     const done = item.check(state);
     return `<article class="achievement-card ${done ? "unlocked" : ""}">
@@ -36,22 +37,10 @@ function renderAchievements() {
 
 function render() {
   $("coins").textContent = format(state.coins);
-  $("power").textContent = `+${clickPower()}`;
-  $("cps").textContent = format(coinsPerSecond());
   $("clicksMini").textContent = format(state.clicks);
-
-  for (const key of ["finger", "auto", "boost"]) {
-    $(`${key}Lvl`).textContent = state[key];
-    $(`${key}Buy`).textContent = `${format(costs[key]())} 🪙`;
-    $(`${key}Buy`).disabled = state.coins < costs[key]();
-  }
-
   $("total").textContent = format(state.total);
   $("balance").textContent = format(state.coins);
   $("clicks").textContent = format(state.clicks);
-  $("upgrades").textContent = format(upgradeCount());
-  $("statPower").textContent = `+${clickPower()}`;
-  $("statCps").textContent = format(coinsPerSecond());
 
   const goal = 100;
   const progress = Math.min(100, state.total / goal * 100);
@@ -61,38 +50,25 @@ function render() {
   renderAchievements();
 }
 
-function addCoins(amount) {
-  state.coins += amount;
-  state.total += amount;
+function addCoin() {
+  state.coins += 1;
+  state.total += 1;
+  state.clicks += 1;
   render();
   saveState();
 }
 
 $("coin").addEventListener("click", event => {
-  const earned = clickPower();
-  state.clicks += 1;
-  addCoins(earned);
-
+  addCoin();
   const floater = document.createElement("div");
   floater.className = "float";
-  floater.textContent = `+${format(earned)}`;
+  floater.textContent = "+1";
   const bounds = $("zone").getBoundingClientRect();
   floater.style.left = `${event.clientX - bounds.left}px`;
   floater.style.top = `${event.clientY - bounds.top}px`;
   $("zone").append(floater);
   setTimeout(() => floater.remove(), 750);
 });
-
-for (const key of ["finger", "auto", "boost"]) {
-  $(`${key}Buy`).addEventListener("click", () => {
-    const price = costs[key]();
-    if (state.coins < price) return;
-    state.coins -= price;
-    state[key] += 1;
-    render();
-    saveState();
-  });
-}
 
 $("reset").addEventListener("click", () => {
   if (!confirm("Точно сбросить весь прогресс и достижения?")) return;
@@ -103,11 +79,3 @@ $("reset").addEventListener("click", () => {
 
 loadState();
 render();
-window.setInterval(() => {
-  const income = coinsPerSecond();
-  if (!income) return;
-  state.coins += income;
-  state.total += income;
-  render();
-  saveState();
-}, 1000);
