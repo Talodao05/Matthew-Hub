@@ -9,8 +9,6 @@ let dragStarted = false;
 
 export function render() {
   $('#money').textContent = Math.floor(state.money).toLocaleString('ru-RU');
-  $('#harvested').textContent = state.harvested.toLocaleString('ru-RU');
-  $('#bed-count').textContent = state.beds.length;
   const price = bedPrice();
 
   $('#beds').innerHTML = state.beds.map((bed, index) => {
@@ -26,16 +24,16 @@ export function render() {
       <div class="planted-slot"><span class="crop-emoji" style="--growth:${.55 + progress * .45}">${crop.emoji}</span></div>
       <div class="bed-details"><b>${crop.name}</b><span class="timer" data-timer="${index}">${ready ? 'Готово' : left + ' сек.'}</span></div>
       <div class="progress-track"><div class="progress-fill" data-progress="${index}" style="width:${Math.round(progress*100)}%"></div></div>
-      <button class="collect" data-collect="${index}" ${ready ? '' : 'disabled'}>${ready ? 'Собрать +' + crop.harvestPrice + ' ●' : 'Растёт'}</button>
+      <button class="collect" data-collect="${index}" ${ready ? '' : 'disabled'}>${ready ? 'Собрать +' + crop.harvestPrice + ' 🪙' : 'Растёт'}</button>
     </article>`;
   }).join('') + `<button class="bed add-bed-card" id="buy-bed" ${state.money < price ? 'disabled' : ''}>
-    <span class="add-bed-plus">＋</span><b>Новая грядка</b><strong>${price.toLocaleString('ru-RU')} ●</strong>
+    <span class="add-bed-plus">＋</span><b>Новая грядка</b><strong>${price.toLocaleString('ru-RU')} 🪙</strong>
   </button>`;
 
   const seedMarkup = crop => `<article class="seed-card">
     <div class="seed-icon">${crop.emoji}</div>
-    <div class="seed-info"><b>${crop.name}</b><span>${crop.description} · сбор ${crop.harvestPrice} ●</span></div>
-    <button class="seed-buy" data-seed-buy="${crop.id}" ${state.money < crop.seedPrice ? 'disabled' : ''}>${crop.seedPrice} ●</button>
+    <div class="seed-info"><b>${crop.name}</b><span>${crop.description} · сбор ${crop.harvestPrice} 🪙</span></div>
+    <button class="seed-buy" data-seed-buy="${crop.id}" ${state.money < crop.seedPrice ? 'disabled' : ''}>${crop.seedPrice} 🪙</button>
   </article>`;
   $('#seed-list').innerHTML = Object.values(CROPS).map(seedMarkup).join('');
   $('#inventory-list').innerHTML = Object.values(CROPS).filter(crop => (state.inventory[crop.id] || 0) > 0).map(crop => `
