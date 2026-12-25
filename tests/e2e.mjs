@@ -111,6 +111,28 @@ try {
   await recovery.locator('[data-panel="inventory"]').click();
   assert.equal(await recovery.locator('#inventory-list [data-drag-seed="potato"] .seed-count').innerText(), '×3');
   console.log('PASS Matthew Ferm: restore valid backup when primary save is empty');
+
+  const nexus = await browser.newPage();
+  await nexus.route('https://esm.sh/**', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: 'const session={user:{id:"browser-test-user",email:"browser-test@example.com"}};const chain={select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:null}),upsert:async()=>({error:null})};const client={auth:{getSession:async()=>({data:{session},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},from:()=>Object.create(chain)};export function createClient(){return client;}' }));
+  const nexusErrors = [];
+  nexus.on('pageerror', error => nexusErrors.push(error.message));
+  await nexus.goto('http://127.0.0.1:4173/projects/nexus/', { waitUntil: 'networkidle' });
+  await nexus.waitForSelector('.rail-version');
+  assert.equal(await nexus.locator('.rail-version').innerText(), 'v3.4');
+  console.log('PASS NEXUS: IndexedDB cloud bootstrap and app initialization');
+
+  const music = await browser.newPage();
+  await music.route('https://esm.sh/**', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: 'const session={user:{id:"browser-test-user",email:"browser-test@example.com"}};const chain={select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:null}),upsert:async()=>({error:null})};const client={auth:{getSession:async()=>({data:{session},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},from:()=>Object.create(chain)};export function createClient(){return client;}' }));
+  const musicErrors = [];
+  music.on('pageerror', error => musicErrors.push(error.message));
+  await music.goto('http://127.0.0.1:4173/projects/Matthew%20Music/', { waitUntil: 'networkidle' });
+  await music.waitForSelector('.app-version');
+  assert.equal(await music.locator('.app-version').first().innerText(), 'Версия 1.0.7');
+  console.log('PASS Matthew Music: IndexedDB library cloud bootstrap');
+
+  assert.deepEqual(nexusErrors, []);
+  assert.deepEqual(musicErrors, []);
+
   assert.deepEqual(errors, []);
   assert.deepEqual(farmErrors, []);
   console.log('PASS no browser JavaScript errors');
