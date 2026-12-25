@@ -36,20 +36,13 @@ label{display:block;font-size:12px;color:#bbb;margin:12px 0 6px}input{width:100%
 <main class="desktop" id="desktop"></main>
 <div class="status" id="status" role="status" aria-live="polite">Открой настройки и укажи GitHub-репозиторий</div>
 <div class="dockwrap"><nav class="dock">
-<button title="Синхронизировать" id="syncBtn">↻</button><button title="Настройки" id="settingsBtn">⚙</button><button title="GitHub" id="githubBtn">⌘</button>
+<button title="Синхронизировать" id="syncBtn">↻</button><button title="GitHub" id="githubBtn">⌘</button>
 </nav></div>
 <div class="menu" id="menu"><button id="openMenu">Открыть</button><button id="visitMenu">Открыть сайт проекта</button><button id="removeMenu">Скрыть с рабочего стола</button></div>
-<div class="modalback" id="modalback"><section class="modal">
-<h2>Настройки синхронизации</h2>
-<p class="desc">Укажи публичный GitHub-репозиторий с файлом <b>projects/desktop.json</b>. В нём перечисляются проекты и пути к папкам, где лежат их <b>index.html</b>. Синхронизация читает манифест без GitHub API, поэтому не зависит от лимита запросов.</p>
-<label>Владелец GitHub (username)</label><input id="owner" placeholder="например, matthew">
-<label>Название репозитория</label><input id="repo" placeholder="например, matthew-projects">
-<label>Интервал проверки, минут</label><input id="interval" type="number" min="1" max="60" value="5">
-<div class="actions"><button id="closeModal">Отмена</button><button class="primary" id="saveSettings">Сохранить и синхронизировать</button></div>
-</section></div>
+
 <script>
 const $=id=>document.getElementById(id);
-let config=JSON.parse(localStorage.getItem('md_config')||'{}');
+const config={owner:"Talodao05",repo:"Matthew-Hub",interval:5};
 let projects=[], selected=null, timer=null;
 const iconFor={
  'matthew music':`<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="24" cy="24" r="17" stroke="#f6ad55" stroke-width="2.5"/><circle cx="24" cy="24" r="10" stroke="#f6ad55" stroke-opacity=".5" stroke-width="1.5"/><path d="M27 12v18.5a5 5 0 1 1-3-4.58V16l13-3v14.5a5 5 0 1 1-3-4.58V11l-7 1Z" fill="#f6ad55" stroke="#171717" stroke-width="1.5" stroke-linejoin="round"/></svg>`,
@@ -85,7 +78,7 @@ function render(){
 }
 function openProject(p){if(p.url)window.open(p.url,'_blank','noopener');else alert('Для проекта не указан url в project.json')}
 async function sync(){
- if(!config.owner||!config.repo){showSettings();return}
+ 
  setStatus('Синхронизация с GitHub…');
  try{
   const manifestUrl=`https://raw.githubusercontent.com/${config.owner}/${config.repo}/main/projects/desktop.json`;
@@ -102,25 +95,20 @@ async function sync(){
    const path=String(item.path||item.id||'').trim();
    if(!path)return null;
    const encodedPath=path.split('/').filter(Boolean).map(encodeURIComponent).join('/');
-   const url=item.url||`${pagesBase}/projects/${encodedPath}/`;
-   return{id:String(item.id||path),name:String(item.name||path),url,icon:String(item.icon||emojiFor[item.type]||emojiFor.default),type:String(item.type||'default')};
+   const url=item.url||`${pagesBase}/projects/${encodedPath}/index.html`;
+   return{id:String(item.id||path),name:String(item.name||path),url,icon:String(item.icon||""),type:String(item.type||'default')};
   }).filter(Boolean);
   const order=JSON.parse(localStorage.getItem('md_order')||'[]');
   found.sort((a,b)=>{const ai=order.indexOf(a.id),bi=order.indexOf(b.id);return (ai<0?999:ai)-(bi<0?999:bi)});
   projects=found;render();$('syncLabel').textContent='СИНХРОНИЗИРОВАНО';setStatus(`Найдено проектов: ${found.length}. Проверено ${new Date().toLocaleTimeString('ru-RU')}`);
  }catch(e){$('syncLabel').textContent='ОШИБКА СИНХРОНИЗАЦИИ';setStatus(e.message);console.error(e)}
 }
-function showSettings(){$('owner').value=config.owner||'';$('repo').value=config.repo||'';$('interval').value=config.interval||5;$('modalback').style.display='flex'}
-function hideSettings(){$('modalback').style.display='none'}
-$('settingsBtn').onclick=showSettings;$('syncBtn').onclick=sync;$('githubBtn').onclick=()=>window.open('https://github.com','_blank','noopener');
-$('closeModal').onclick=hideSettings;
-$('saveSettings').onclick=()=>{config={owner:$('owner').value.trim(),repo:$('repo').value.trim(),interval:Math.max(1,Math.min(60,Number($('interval').value)||5))};localStorage.setItem('md_config',JSON.stringify(config));hideSettings();sync();if(timer)clearInterval(timer);timer=setInterval(sync,config.interval*60000)};
+$('syncBtn').onclick=sync;$('githubBtn').onclick=()=>window.open('https://github.com/Talodao05/Matthew-Hub','_blank','noopener');
 $('openMenu').onclick=()=>{if(selected)openProject(selected);$('menu').style.display='none'};
 $('visitMenu').onclick=()=>{if(selected)openProject(selected);$('menu').style.display='none'};
 $('removeMenu').onclick=()=>{if(selected){const h=JSON.parse(localStorage.getItem('md_hidden')||'[]');h.push(selected.id);localStorage.setItem('md_hidden',JSON.stringify([...new Set(h)]));render()}$('menu').style.display='none'};
 document.addEventListener('click',e=>{if(!$('menu').contains(e.target))$('menu').style.display='none'});
-$('modalback').addEventListener('click',e=>{if(e.target===$('modalback'))hideSettings()});
-if(config.owner&&config.repo){sync();timer=setInterval(sync,(config.interval||5)*60000)}else render();
+sync();timer=setInterval(sync,config.interval*60000);
 </script>
 </body>
 </html>
