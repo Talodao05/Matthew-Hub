@@ -432,9 +432,12 @@ function drawSandVillage() {
 }
 function buildEast() {
   EAST.canvas = document.createElement('canvas');
-  EAST.canvas.width = GW; EAST.canvas.height = GH;
+  const eastScale = 0.5;
+  EAST.canvas.width = Math.ceil(GW * eastScale); EAST.canvas.height = Math.ceil(GH * eastScale);
+  const eastCtx = EAST.canvas.getContext('2d');
+  eastCtx.setTransform(eastScale, 0, 0, eastScale, 0, 0);
   // земля поляны: тот же мировой рисунок, что и на поверхности
-  gPaintGround(EAST.canvas.getContext('2d'), GW, GW, GH, () => drawPath(mulberry(4243), eastPathY, false));   // боковой ветки здесь нет
+  gPaintGround(eastCtx, GW, GW, GH, () => drawPath(mulberry(4243), eastPathY, false));   // боковой ветки здесь нет
   const rng = mulberry(4242);
   const eastY = eastPathY;
   // деревья и камни: у краёв (где вход и выход) не ставим
@@ -487,7 +490,7 @@ function buildEast() {
   }
   // песчаная деревня рисуется поверх земли поляны
   const prevT = tctx;
-  tctx = EAST.canvas.getContext('2d');
+  tctx = eastCtx;
   drawSandVillage();
   tctx = prevT;
   placeTeleStatue('east');
@@ -515,8 +518,8 @@ function combinedBase() {
   COMB.width = w * 2; COMB.height = h;
   COMB._w = WORLD_W * 2;   // мировая ширина всей общей карты
   const g = COMB.getContext('2d');
-  g.drawImage(terrainCanvas, 0, 0, WORLD_W, WORLD_H, 0, 0, w, h);
-  g.drawImage(EAST.canvas, 0, 0, WORLD_W, WORLD_H, w, 0, w, h);
+  g.drawImage(terrainCanvas, 0, 0, terrainCanvas.width, terrainCanvas.height, 0, 0, w, h);
+  g.drawImage(EAST.canvas, 0, 0, EAST.canvas.width, EAST.canvas.height, w, 0, w, h);
   return COMB;
 }
 function enterEast() {
@@ -534,7 +537,17 @@ function leaveEast() {
   player.x = WORLD_W - 60 - player.radius;
   fadeA = 1;
 }
+let uiRefreshTimer = 0;
 function update(dt) {
+  uiRefreshTimer += dt;
+  if (uiRefreshTimer >= 0.1) {
+    uiRefreshTimer = 0;
+    renderStatusBar();
+    if (cookOpen) updateCookUI();
+    if (furnaceOpen) updateFurnaceUI();
+    if (inventoryOpen && invTab === 'info') renderInfo();
+    updateSkillBar();
+  }
   // переход на восточную поляну и обратно по краям карты
   if (loc === 'surface' && player.x >= WORLD_W - player.radius - 2) { enterEast(); return; }
   if (loc === 'east' && player.x <= player.radius + 2) { leaveEast(); return; }
@@ -547,11 +560,6 @@ function update(dt) {
   updateFishing(dt);
   updateCampfire(dt);
   updateStatuses(dt);
-  renderStatusBar();
-  if (cookOpen) updateCookUI();
-  if (furnaceOpen) updateFurnaceUI();
-  if (inventoryOpen && invTab === 'info') renderInfo();
-  updateSkillBar();
   const sprintHeld = keys.has(binds.sprint);
   if (player.stamina <= 0) player.exhausted = true;
   else if (player.stamina >= 15) player.exhausted = false;
