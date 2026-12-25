@@ -3,8 +3,8 @@ import { state, persist } from './state.js';
 export function plantCrop(bedIndex, cropId) {
   const crop = CROPS[cropId];
   const bed = state.beds[bedIndex];
-  if (!crop || !bed || bed.cropId || state.money < crop.seedPrice) return false;
-  state.money -= crop.seedPrice;
+  if (!crop || !bed || bed.cropId || (state.inventory[cropId] || 0) < 1) return false;
+  state.inventory[cropId] -= 1;
   const now = Date.now();
   bed.cropId = cropId;
   bed.plantedAt = now;
