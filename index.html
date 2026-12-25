@@ -51,12 +51,16 @@ label{display:block;font-size:12px;color:#bbb;margin:12px 0 6px}input{width:100%
 .folder-apps .tile span{height:25px;font-size:9px}
 .folder-empty{font-size:10px;color:#85858e;padding:8px 2px}
 .dock .folder-create{font-size:18px;background:#3c4935}
-.tile.dragging{opacity:.35}
+.tile.dragging{opacity:.72;z-index:30;transform:scale(1.06);filter:brightness(1.2)}
+.tile,.folder-zone{transition:transform .22s cubic-bezier(.2,.8,.2,1),background .18s,border-color .18s,box-shadow .18s,opacity .18s}
+.tile.drop-before,.folder-zone.drop-before{transform:translateX(-8px)}
+.tile.drop-after,.folder-zone.drop-after{transform:translateX(8px)}
+.tile-version{font-size:8px!important;color:#8f9a8d!important;line-height:1!important}
 </style>
 </head>
 <body>
 <div class="wall"></div>
-<header class="top"><div class="brand">MATTHEW DESKTOP</div><div class="topright"><span id="syncLabel">НЕ СИНХРОНИЗИРОВАНО</span><span id="clock">--:--</span><span id="appVersion" title="Версия Matthew Hub">v1.0.9</span></div></header>
+<header class="top"><div class="brand">MATTHEW DESKTOP</div><div class="topright"><span id="syncLabel">НЕ СИНХРОНИЗИРОВАНО</span><span id="clock">--:--</span><span id="appVersion" title="Версия Matthew Hub">v1.0.10</span></div></header>
 <main class="desktop" id="desktop"></main>
 <div class="status" id="status" role="status" aria-live="polite">Открой настройки и укажи GitHub-репозиторий</div>
 <div class="dockwrap"><nav class="dock">
@@ -96,16 +100,16 @@ function render(){
  if(!visible.length&&!folders.length){d.innerHTML='<div class="empty"><b>Рабочий стол пока пуст.</b></div>';return}
  function makeAppTile(p){
   const el=document.createElement('div');el.className='tile';el.draggable=true;el.dataset.id=p.id;el.setAttribute('role','link');el.tabIndex=0;el.setAttribute('aria-label','Запустить '+p.name);
-  el.innerHTML=`<div class="ico" aria-hidden="true">${iconForProject(p)}</div><span></span>`;el.querySelector('span').textContent=p.name;
+  el.innerHTML=`<div class="ico" aria-hidden="true">${iconForProject(p)}</div><span></span>${p.version?`<small class="tile-version">${p.version}</small>`:""}`;el.querySelector('span').textContent=p.name;
   el.addEventListener('click',()=>openProject(p));
   el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openProject(p)}});
-  el.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',p.id);el.classList.add('dragging')});
-  el.addEventListener('dragend',()=>el.classList.remove('dragging'));
+  el.addEventListener('dragstart',e=>{e.stopPropagation();e.dataTransfer.clearData();e.dataTransfer.setData('application/x-matthew-app',p.id);e.dataTransfer.setData('text/plain',p.id);e.dataTransfer.effectAllowed='move';el.classList.add('dragging');window.__draggedApp=el});
+  el.addEventListener('dragend',()=>{el.classList.remove('dragging');document.querySelectorAll('.drop-before,.drop-after').forEach(n=>n.classList.remove('drop-before','drop-after'));window.__draggedApp=null});
   el.addEventListener('contextmenu',e=>{e.preventDefault();selected=p;$('menu').style.display='block';$('menu').style.left=Math.min(e.clientX,innerWidth-205)+'px';$('menu').style.top=Math.min(e.clientY,innerHeight-150)+'px'});
   return el;
  }
  folders.forEach(folder=>{
-  const zone=document.createElement('section');zone.className='folder-zone';zone.dataset.folder=folder.id;zone.draggable=true;zone.addEventListener('dragstart',e=>{e.dataTransfer.setData('application/x-matthew-folder',folder.id);e.dataTransfer.effectAllowed='move';zone.classList.add('dragging')});zone.addEventListener('dragend',()=>zone.classList.remove('dragging'));
+  const zone=document.createElement('section');zone.className='folder-zone';zone.dataset.folder=folder.id;zone.draggable=true;zone.addEventListener('dragstart',e=>{if(e.target.closest('.tile')){e.preventDefault();return}e.stopPropagation();e.dataTransfer.clearData();e.dataTransfer.setData('application/x-matthew-folder',folder.id);e.dataTransfer.effectAllowed='move';zone.classList.add('dragging')});zone.addEventListener('dragend',()=>zone.classList.remove('dragging'));
   zone.innerHTML=`<div class="folder-head"><span class="folder-symbol" aria-hidden="true"><svg viewBox="0 0 32 26" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 6.5C3 4.57 4.57 3 6.5 3h6.1l3 3H25.5C27.43 6 29 7.57 29 9.5v10c0 1.93-1.57 3.5-3.5 3.5h-19C4.57 23 3 21.43 3 19.5v-13Z" fill="#343b48" stroke="#9aa9c2" stroke-width="1.4"/><path d="M3.5 10.5h25l-2.3 9.2a3 3 0 0 1-2.9 2.3H7a3 3 0 0 1-2.9-3.7l-.6-7.8Z" fill="#59677d" stroke="#aab8cf" stroke-width="1.2"/><path d="M5 11.5h22" stroke="#d4deec" stroke-opacity=".5" stroke-width="1"/></svg></span><span></span></div><div class="folder-apps"></div><div class="folder-empty">Перетащи приложения сюда</div>`;
   zone.querySelector('.folder-head span:last-child').textContent=folder.name;
   const apps=visible.filter(p=>(folder.appIds||[]).includes(p.id));
@@ -118,9 +122,19 @@ function render(){
   d.appendChild(zone);
  });
  loose.forEach(p=>d.appendChild(makeAppTile(p)));
- d.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('application/x-matthew-folder')||e.dataTransfer.types.includes('text/plain'))e.preventDefault()});
+ d.addEventListener('dragover',e=>{
+  const isFolder=e.dataTransfer.types.includes('application/x-matthew-folder');
+  const isApp=e.dataTransfer.types.includes('application/x-matthew-app');
+  if(!isFolder&&!isApp)return;
+  e.preventDefault();
+  const target=e.target.closest(isFolder?'.folder-zone':'.tile');
+  document.querySelectorAll('.drop-before,.drop-after').forEach(n=>n.classList.remove('drop-before','drop-after'));
+  if(target&&!target.classList.contains('dragging')){
+   const r=target.getBoundingClientRect();
+   target.classList.add(e.clientX<r.left+r.width/2?'drop-before':'drop-after');
+  }
+});
  d.addEventListener('drop',e=>{
-  if(e.target.closest('.folder-zone'))return;
   e.preventDefault();
   const folderId=e.dataTransfer.getData('application/x-matthew-folder');
   if(folderId){
@@ -137,7 +151,16 @@ function render(){
    ids.splice(from,1);insertAt=Math.max(0,Math.min(ids.length,insertAt));ids.splice(insertAt,0,folderId);
    localStorage.setItem('md_folder_order',JSON.stringify(ids));render();return;
   }
-  const id=e.dataTransfer.getData('text/plain');if(!id)return;
+  const id=e.dataTransfer.getData('application/x-matthew-app')||e.dataTransfer.getData('text/plain');if(!id)return;
+  const target=e.target.closest('.tile');
+  const dragged=window.__draggedApp;
+  if(dragged&&target&&target!==dragged){
+   const r=target.getBoundingClientRect();
+   d.insertBefore(dragged,e.clientX<r.left+r.width/2?target:target.nextSibling);
+  }else if(dragged&&dragged.parentElement!==d){d.appendChild(dragged)}
+  const finalOrder=[...d.querySelectorAll(':scope > .tile')].map(el=>el.dataset.id).filter(Boolean);
+  const oldOrder=JSON.parse(localStorage.getItem('md_order')||'[]');
+  localStorage.setItem('md_order',JSON.stringify([...finalOrder,...oldOrder.filter(x=>!finalOrder.includes(x))]));
   saveFolders(getFolders().map(f=>({...f,appIds:(f.appIds||[]).filter(x=>x!==id)})));render();
  });
 }
@@ -162,7 +185,7 @@ async function sync(){
    if(!path)return null;
    const encodedPath=path.split('/').filter(Boolean).map(encodeURIComponent).join('/');
    const url=item.url||`${pagesBase}/projects/${encodedPath}/index.html`;
-   return{id:String(item.id||path),name:String(item.name||path),url,icon:String(item.icon||""),type:String(item.type||'default')};
+   return{id:String(item.id||path),name:String(item.name||path),url,icon:String(item.icon||""),type:String(item.type||'default'),version:String(item.version||'')};
   }).filter(Boolean);
   const order=JSON.parse(localStorage.getItem('md_order')||'[]');
   found.sort((a,b)=>{const ai=order.indexOf(a.id),bi=order.indexOf(b.id);return (ai<0?999:ai)-(bi<0?999:bi)});
