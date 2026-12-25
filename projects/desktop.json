@@ -27,13 +27,6 @@
       "name": "ADMAKER",
       "type": "app",
       "icon": "AD"
-    },
-    {
-      "id": "Matthew Clicker",
-      "path": "Matthew Clicker",
-      "name": "MATTHEW CLICKER",
-      "type": "game",
-      "icon": "🪙"
     }
   ]
 }
