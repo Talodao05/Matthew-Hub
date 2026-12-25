@@ -1,3 +1,5 @@
+"use strict";
+
 /* ---------- Markdown parser + Rich Text core (V3.2) ----------
    One inline parser (RT.parseInline) is shared by the Preview renderer and by the format toolbar:
    - Pass 1 (scanner) splits a line into opaque ATOMS (inline code, [[wikilink]], ![[embed]], {{variable}},
