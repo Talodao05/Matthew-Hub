@@ -145,12 +145,12 @@ try {
    topdown.on('pageerror', error => topdownErrors.push(error.message));
    await topdown.goto('http://127.0.0.1:4173/projects/Topdown%20PRG/', { waitUntil: 'networkidle' });
    await topdown.waitForSelector('#game');
-   await topdown.waitForFunction(() => document.querySelector('#mcloud-account') || performance.getEntriesByType('resource').some(x => x.name.includes('/js/08-cycle-save-combat.js')));
+   await topdown.waitForFunction(() => document.querySelector('#mcloud-account') || performance.getEntriesByType('resource').some(x => x.name.includes('/js/game.js')));
    assert.equal(await topdown.locator('canvas#game').count(), 1);
-   const loadedModules = await topdown.evaluate(() => performance.getEntriesByType('resource').filter(x => x.name.includes('/projects/Topdown%20PRG/js/')).length);
-   assert.equal(loadedModules, 9, 'Expected all nine Topdown JS modules to load');
+   const loadedModules = await topdown.evaluate(() => performance.getEntriesByType('resource').filter(x => x.name.includes('/projects/Topdown%20PRG/js/game.js')).length);
+   assert.equal(loadedModules, 1, 'Expected the Topdown runtime bundle to load');
    assert.deepEqual(topdownErrors, []);
-   console.log('PASS Topdown RPG: nine split modules, canvas initialization, Matthew Cloud bootstrap, no page errors');
+   console.log('PASS Topdown RPG: split source + runtime bundle, canvas initialization, Matthew Cloud bootstrap, no page errors');
 
 
   assert.deepEqual(nexusErrors, []);
