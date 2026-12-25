@@ -4681,21 +4681,39 @@ async function exportNexusCloud(app,user){
   }
   return {schema:1,notes:snap.notes||[],folders:snap.folders||[],files,variables:snap.variables||[],varGroups:snap.varGroups||[],meta:snap.meta||[]};
 }
-async function importNexusCloud(app,extra){
-  if(!extra||extra.schema!==1||!Array.isArray(extra.notes)||!Array.isArray(extra.folders)) return;
+async function importNexusCloud(app,extra,user,{initial=false}={}){
+  if(!extra||extra.schema!==1||!Array.isArray(extra.notes)||!Array.isArray(extra.folders))return;
+  const localSnap=initial?await app.db.snapshotAll():null;
   const files=[];
   for(const raw of (extra.files||[])){
-    if(!raw||typeof raw.id!=='string') continue;
+    if(!raw||typeof raw.id!=='string')continue;
     const file={...raw};
-    if(raw.cloudPath) file.blob=await nexusCloudFiles.downloadCloudFile(raw.cloudPath);
+    if(raw.cloudPath)file.blob=await nexusCloudFiles.downloadCloudFile(raw.cloudPath);
     files.push(file);
   }
-  const globalValues={}; const histories={};
-  for(const item of (extra.meta||[])){
-    if(item?.key==='globalVarValues'&&item.value&&typeof item.value==='object') Object.assign(globalValues,item.value);
-    else if(typeof item?.key==='string'&&item.key.startsWith('history:')&&Array.isArray(item.value)) histories[item.key.slice(8)]=item.value;
+  let notes=extra.notes,folders=extra.folders,variables=extra.variables||[],varGroups=extra.varGroups||[],meta=extra.meta||[];
+  if(initial&&localSnap){
+    const merge=(remote,local)=>{const map=new Map((remote||[]).map(x=>[x.id,x]));for(const item of(local||[])){const prev=map.get(item.id);if(!prev||(Number(item.updatedAt)||0)>=(Number(prev.updatedAt)||0))map.set(item.id,prev?{...prev,...item,cloudPath:prev.cloudPath||item.cloudPath||null}:item)}return[...map.values()]};
+    notes=merge(notes,localSnap.notes);folders=merge(folders,localSnap.folders);variables=merge(variables,localSnap.variables);varGroups=merge(varGroups,localSnap.varGroups);
+    const remoteFiles=new Map(files.map(f=>[f.id,f]));
+    for(const local of(localSnap.files||[])){const remote=remoteFiles.get(local.id);if(!remote)remoteFiles.set(local.id,local);else if(local.blob instanceof Blob||(Number(local.updatedAt)||0)>=(Number(remote.updatedAt)||0))remoteFiles.set(local.id,{...remote,...local,cloudPath:remote.cloudPath||local.cloudPath||null})}
+    files.splice(0,files.length,...remoteFiles.values());
+    const mm=new Map(meta.map(m=>[m.key,m]));
+    for(const local of(localSnap.meta||[])){
+      const remote=mm.get(local.key);
+      if(typeof local.key==='string'&&local.key.startsWith('history:')&&remote&&Array.isArray(local.value)&&Array.isArray(remote.value)){
+        const all=[...remote.value,...local.value];const seen=new Set();mm.set(local.key,{...remote,...local,value:all.filter(v=>{const k=String(v.t)+'|'+String(v.title)+'|'+String(v.content);if(seen.has(k))return false;seen.add(k);return true}).sort((x,y)=>(Number(x.t)||0)-(Number(y.t)||0)).slice(-100)});
+      }else if(local.key==='globalVarValues'&&remote&&remote.value&&local.value)mm.set(local.key,{...remote,...local,value:{...remote.value,...local.value}});
+      else mm.set(local.key,local);
+    }
+    meta=[...mm.values()];
   }
-  await app.db.replaceAll({notes:extra.notes,folders:extra.folders,files,variables:extra.variables||[],varGroups:extra.varGroups||[],globalValues,histories});
+  const globalValues={};const histories={};
+  for(const item of meta){
+    if(item?.key==='globalVarValues'&&item.value&&typeof item.value==='object')Object.assign(globalValues,item.value);
+    else if(typeof item?.key==='string'&&item.key.startsWith('history:')&&Array.isArray(item.value))histories[item.key.slice(8)]=item.value;
+  }
+  await app.db.replaceAll({notes,folders,files,variables,varGroups,globalValues,histories});
 }
 let nexusCloudFiles=null;
 
@@ -4705,7 +4723,9 @@ window.addEventListener('DOMContentLoaded', async () => {
   window.nexus = app;
   try {
     await app.db.open();
-    nexusCloudFiles=await import('../shared/cloud.js?v=3.4');
+    const localSettings={...app.settings.data};
+    const localDraft=localStorage.getItem('nexus_draft');
+    nexusCloudFiles=await import('../shared/cloud.js?v=3.5');
     await nexusCloudFiles.connectCloud({
       appId:'nexus',storageKeys:['nexus_settings','nexus_draft'],
       exportExtra:user=>exportNexusCloud(app,user),
@@ -4717,7 +4737,9 @@ window.addEventListener('DOMContentLoaded', async () => {
         el.textContent=message;
       }
     });
-    app.settings.data=app.settings._load();
+    app.settings.data={...app.settings._load(),...localSettings};
+    localStorage.setItem('nexus_settings',JSON.stringify(app.settings.data));
+    if(localDraft){const remoteDraft=localStorage.getItem('nexus_draft');try{const a=JSON.parse(localDraft),b=JSON.parse(remoteDraft||'null');if(!b||Number(a.at)>Number(b.at))localStorage.setItem('nexus_draft',localDraft)}catch{localStorage.setItem('nexus_draft',localDraft)}}
     await app.init();
   } catch(err) {
     console.error(err);
