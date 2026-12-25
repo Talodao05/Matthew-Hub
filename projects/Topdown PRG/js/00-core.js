@@ -115,7 +115,7 @@ window.addEventListener('keydown', e => {
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
   if (mapOpen) { if (e.code === binds.map || e.code === 'Escape') closeMap(); return; }
-  if ((settingsOpen || furnaceOpen || profOpen || cookOpen || workbenchOpen || chestOpen || ritualOpen || hugoShopOpen) && e.code !== 'Escape') return;
+  if ((settingsOpen || furnaceOpen || profOpen || cookOpen || workbenchOpen || chestOpen || ritualOpen || hugoShopOpen || inventoryOpen || dialogOpen) && e.code !== 'Escape') return;
   keys.add(e.code);
   if (e.code === binds.dash) tryDash();
   if (e.code === binds.spin) castSpin();
