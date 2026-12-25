@@ -2,32 +2,68 @@ import { CROPS } from './config.js';
 import { state, bedPrice } from './state.js';
 import { cropProgress } from './crops.js';
 
+const $ = selector => document.querySelector(selector);
+
 export function render(onPlant, onCollect, onBuyBed) {
-  document.querySelector('#money').textContent = Math.floor(state.money).toLocaleString('ru-RU');
-  document.querySelector('#harvested').textContent = state.harvested.toLocaleString('ru-RU');
-  document.querySelector('#bed-count').textContent = state.beds.length;
+  $('#money').textContent = Math.floor(state.money).toLocaleString('ru-RU');
+  $('#harvested').textContent = state.harvested.toLocaleString('ru-RU');
+  $('#bed-count').textContent = state.beds.length;
   const price = bedPrice();
-  const buyButton = document.querySelector('#buy-bed');
-  document.querySelector('#bed-price').textContent = price.toLocaleString('ru-RU') + ' ●';
+  const buyButton = $('#buy-bed');
+  $('#bed-price').textContent = price.toLocaleString('ru-RU') + ' ●';
   buyButton.disabled = state.money < price;
   buyButton.onclick = onBuyBed;
 
-  document.querySelector('#beds').innerHTML = state.beds.map((bed, index) => {
-    if (!bed.cropId) return `<article class="bed empty"><span class="bed-number">ГРЯДКА ${String(index + 1).padStart(2,'0')}</span><div class="soil"></div><b class="bed-name">Свободна</b><span class="bed-sub">Готова к посадке</span><button class="plant-button" data-plant="${index}">Посадить</button></article>`;
+  $('#beds').innerHTML = state.beds.map((bed, index) => {
+    if (!bed.cropId) return `<article class="bed empty" data-bed="${index}">
+      <span class="bed-number">${String(index + 1).padStart(2,'0')}</span>
+      <button class="empty-slot" data-plant="${index}" aria-label="Посадить на грядку ${index + 1}"><span>＋</span></button>
+    </article>`;
     const crop = CROPS[bed.cropId];
     const progress = cropProgress(bed);
     const ready = progress >= 1;
     const left = Math.max(0, Math.ceil((bed.readyAt - Date.now()) / 1000));
-    return `<article class="bed"><span class="bed-number">ГРЯДКА ${String(index + 1).padStart(2,'0')}</span><div class="soil"><span class="crop-emoji" style="transform:scale(${.55 + progress * .45})">${crop.emoji}</span></div><b class="bed-name">${crop.name}</b><span class="bed-sub">${ready ? 'Урожай готов!' : 'Растёт…'}</span><div class="progress-track"><div class="progress-fill" style="width:${Math.round(progress*100)}%"></div></div><span class="timer">${ready ? 'Можно собирать' : 'Осталось: ' + left + ' сек.'}</span><button class="collect" data-collect="${index}" ${ready ? '' : 'disabled'}>${ready ? 'Собрать +' + crop.harvestPrice + ' ●' : 'Растёт'}</button></article>`;
+    return `<article class="bed planted" data-bed="${index}">
+      <span class="bed-number">${String(index + 1).padStart(2,'0')}</span>
+      <div class="planted-slot"><span class="crop-emoji" style="--growth:${.55 + progress * .45}">${crop.emoji}</span></div>
+      <div class="bed-details"><b>${crop.name}</b><span class="timer" data-timer="${index}">${ready ? 'Готово' : left + ' сек.'}</span></div>
+      <div class="progress-track"><div class="progress-fill" data-progress="${index}" style="width:${Math.round(progress*100)}%"></div></div>
+      <button class="collect" data-collect="${index}" ${ready ? '' : 'disabled'}>${ready ? 'Собрать +' + crop.harvestPrice + ' ●' : 'Растёт'}</button>
+    </article>`;
   }).join('');
 
-  document.querySelectorAll('[data-plant]').forEach(button => button.addEventListener('click', () => onPlant(Number(button.dataset.plant))));
-  document.querySelectorAll('[data-collect]').forEach(button => button.addEventListener('click', () => onCollect(Number(button.dataset.collect))));
+  $('#beds').querySelectorAll('[data-plant]').forEach(button => button.addEventListener('click', () => onPlant(Number(button.dataset.plant))));
+  $('#beds').querySelectorAll('[data-collect]').forEach(button => button.addEventListener('click', () => onCollect(Number(button.dataset.collect))));
 
-  document.querySelector('#seed-list').innerHTML = Object.values(CROPS).map(crop => `<article class="seed-card"><div class="seed-icon">${crop.emoji}</div><div class="seed-info"><b>${crop.name}</b><span>${crop.description} · сбор ${crop.harvestPrice} ●</span></div><button class="seed-buy" data-seed="${crop.id}" ${state.money < crop.seedPrice ? 'disabled' : ''}>${crop.seedPrice} ●</button></article>`).join('');
-  document.querySelectorAll('[data-seed]').forEach(button => button.addEventListener('click', () => {
+  $('#seed-list').innerHTML = Object.values(CROPS).map(crop => `<article class="seed-card">
+    <div class="seed-icon">${crop.emoji}</div>
+    <div class="seed-info"><b>${crop.name}</b><span>${crop.description} · сбор ${crop.harvestPrice} ●</span></div>
+    <button class="seed-buy" data-seed="${crop.id}" ${state.money < crop.seedPrice ? 'disabled' : ''}>${crop.seedPrice} ●</button>
+  </article>`).join('');
+  $('#seed-list').querySelectorAll('[data-seed]').forEach(button => button.addEventListener('click', () => {
     const emptyBed = state.beds.findIndex(bed => !bed.cropId);
     if (emptyBed < 0) return window.dispatchEvent(new CustomEvent('farm-message', { detail: 'Нет свободных грядок — собери урожай или расширь ферму.' }));
     onPlant(emptyBed, button.dataset.seed);
   }));
+}
+
+// Частое обновление только чисел и полосы прогресса — DOM грядок не пересоздаётся,
+// поэтому эмодзи растений не мигают и анимация роста не перезапускается.
+export function updateGrowth() {
+  state.beds.forEach((bed, index) => {
+    if (!bed.cropId) return;
+    const progress = cropProgress(bed);
+    const ready = progress >= 1;
+    const left = Math.max(0, Math.ceil((bed.readyAt - Date.now()) / 1000));
+    const fill = document.querySelector(`[data-progress="${index}"]`);
+    const timer = document.querySelector(`[data-timer="${index}"]`);
+    const button = document.querySelector(`[data-collect="${index}"]`);
+    if (fill) fill.style.width = Math.round(progress * 100) + '%';
+    if (timer) timer.textContent = ready ? 'Готово' : left + ' сек.';
+    if (button && ready && button.disabled) {
+      const crop = CROPS[bed.cropId];
+      button.disabled = false;
+      button.textContent = 'Собрать +' + crop.harvestPrice + ' ●';
+    }
+  });
 }
