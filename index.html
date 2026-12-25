@@ -41,7 +41,10 @@ label{display:block;font-size:12px;color:#bbb;margin:12px 0 6px}input{width:100%
 .folder-zone{grid-column:span 2;grid-row:span 2;min-width:190px;min-height:205px;padding:10px;border:1px solid #ffffff24;border-radius:16px;background:linear-gradient(145deg,#202027bb,#101014bb);display:flex;flex-direction:column;gap:8px;transition:.15s}
 .folder-zone.drag-over{border-color:#a6d879;background:#34452e99;box-shadow:0 0 24px #a6d87922}
 .folder-head{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:750;color:#eee}
-.folder-symbol{font-size:20px}.folder-apps{display:grid;grid-template-columns:repeat(auto-fill,68px);gap:5px;align-content:start}
+.folder-symbol{width:28px;height:24px;display:grid;place-items:center;flex:none}
+.folder-symbol svg{width:25px;height:22px;display:block;filter:drop-shadow(0 2px 5px #0008)}
+.folder-zone .folder-apps .tile{cursor:grab}
+.folder-zone .folder-apps .tile:active{cursor:grabbing}.folder-apps{display:grid;grid-template-columns:repeat(auto-fill,68px);gap:5px;align-content:start}
 .folder-apps .tile{width:68px;height:80px;min-width:68px;grid-template-rows:43px 25px;gap:4px;padding:2px}
 .folder-apps .ico{width:43px;height:43px;min-width:43px;min-height:43px;border-radius:12px}
 .folder-apps .ico svg{width:29px;height:29px}
@@ -53,7 +56,7 @@ label{display:block;font-size:12px;color:#bbb;margin:12px 0 6px}input{width:100%
 </head>
 <body>
 <div class="wall"></div>
-<header class="top"><div class="brand">MATTHEW DESKTOP</div><div class="topright"><span id="syncLabel">НЕ СИНХРОНИЗИРОВАНО</span><span id="clock">--:--</span><span id="appVersion" title="Версия Matthew Hub">v1.0.7</span></div></header>
+<header class="top"><div class="brand">MATTHEW DESKTOP</div><div class="topright"><span id="syncLabel">НЕ СИНХРОНИЗИРОВАНО</span><span id="clock">--:--</span><span id="appVersion" title="Версия Matthew Hub">v1.0.8</span></div></header>
 <main class="desktop" id="desktop"></main>
 <div class="status" id="status" role="status" aria-live="polite">Открой настройки и укажи GitHub-репозиторий</div>
 <div class="dockwrap"><nav class="dock">
@@ -101,20 +104,20 @@ function render(){
  }
  folders.forEach(folder=>{
   const zone=document.createElement('section');zone.className='folder-zone';zone.dataset.folder=folder.id;
-  zone.innerHTML=`<div class="folder-head"><span class="folder-symbol">📁</span><span></span></div><div class="folder-apps"></div><div class="folder-empty">Перетащи приложения сюда</div>`;
+  zone.innerHTML=`<div class="folder-head"><span class="folder-symbol" aria-hidden="true"><svg viewBox="0 0 32 26" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 6.5C3 4.57 4.57 3 6.5 3h6.1l3 3H25.5C27.43 6 29 7.57 29 9.5v10c0 1.93-1.57 3.5-3.5 3.5h-19C4.57 23 3 21.43 3 19.5v-13Z" fill="#343b48" stroke="#9aa9c2" stroke-width="1.4"/><path d="M3.5 10.5h25l-2.3 9.2a3 3 0 0 1-2.9 2.3H7a3 3 0 0 1-2.9-3.7l-.6-7.8Z" fill="#59677d" stroke="#aab8cf" stroke-width="1.2"/><path d="M5 11.5h22" stroke="#d4deec" stroke-opacity=".5" stroke-width="1"/></svg></span><span></span></div><div class="folder-apps"></div><div class="folder-empty">Перетащи приложения сюда</div>`;
   zone.querySelector('.folder-head span:last-child').textContent=folder.name;
   const apps=visible.filter(p=>(folder.appIds||[]).includes(p.id));
   const grid=zone.querySelector('.folder-apps');apps.forEach(p=>grid.appendChild(makeAppTile(p)));
   zone.querySelector('.folder-empty').style.display=apps.length?'none':'block';
   zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag-over')});
   zone.addEventListener('dragleave',e=>{if(!zone.contains(e.relatedTarget))zone.classList.remove('drag-over')});
-  zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('drag-over');const id=e.dataTransfer.getData('text/plain');if(!id||!projects.some(p=>p.id===id))return;const all=getFolders().map(f=>({...f,appIds:(f.appIds||[]).filter(x=>x!==id)}));const target=all.find(f=>f.id===folder.id);if(target&&!target.appIds.includes(id))target.appIds.push(id);saveFolders(all);render()});
+  zone.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();zone.classList.remove('drag-over');const id=e.dataTransfer.getData('text/plain');if(!id||!projects.some(p=>p.id===id))return;const all=getFolders().map(f=>({...f,appIds:(f.appIds||[]).filter(x=>x!==id)}));const target=all.find(f=>f.id===folder.id);if(target&&!target.appIds.includes(id))target.appIds.push(id);saveFolders(all);render()});
   zone.addEventListener('contextmenu',e=>{if(e.target.closest('.tile'))return;e.preventDefault();if(confirm('Удалить папку «'+folder.name+'»? Приложения останутся на рабочем столе.')){saveFolders(getFolders().filter(f=>f.id!==folder.id));render()}});
   d.appendChild(zone);
  });
  loose.forEach(p=>d.appendChild(makeAppTile(p)));
  d.addEventListener('dragover',e=>e.preventDefault());
- d.addEventListener('drop',e=>{if(e.target.closest('.folder-zone'))return;e.preventDefault();const id=e.dataTransfer.getData('text/plain');if(!id)return;saveFolders(getFolders().map(f=>({...f,appIds:(f.appIds||[]).filter(x=>x!==id)})));render()},{once:true});
+ d.addEventListener('drop',e=>{if(e.target.closest('.folder-zone'))return;e.preventDefault();const id=e.dataTransfer.getData('text/plain');if(!id)return;saveFolders(getFolders().map(f=>({...f,appIds:(f.appIds||[]).filter(x=>x!==id)})));render()});
 }
 
 function openProject(p){if(p.url)window.open(p.url,'_blank','noopener');else alert('Для проекта не указан url в project.json')}
