@@ -160,7 +160,9 @@ html[data-theme="light"] .actions .primary{background:#20242b;color:#fff;border-
 .settings-modal input[type=checkbox]{padding:0;cursor:pointer}
 
 
-/* v1.3.0 — Matthew Cloud account */
+/* v1.3.2 — Matthew Cloud account controls */
+.cloud-account-btn{padding:4px 8px;border:1px solid var(--ui-border,rgba(255,255,255,.13));border-radius:7px;background:var(--ui-button,#333);color:var(--ui-text,#f3f3f3);font:600 10px system-ui;letter-spacing:.7px;cursor:pointer}
+.cloud-account-btn:hover{background:var(--ui-button-hover,#505050)}
 .auth-back{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;background:#000b;backdrop-filter:blur(16px)}
 .auth-card{width:min(390px,100%);padding:25px;border-radius:20px;background:var(--ui-panel,#171717);border:1px solid var(--ui-border,var(--line));color:var(--ui-text,#f3f3f3);box-shadow:0 24px 90px #000b}
 .auth-card h2{font-size:20px;margin:0 0 8px}.auth-card p{font-size:12px;line-height:1.55;color:var(--ui-muted,#aaa);margin:0 0 18px}
@@ -178,7 +180,7 @@ html[data-theme="light"] .actions .primary{background:#20242b;color:#fff;border-
 </head>
 <body>
 <div class="wall"></div>
-<header class="top"><div class="brand">MATTHEW DESKTOP</div><div class="topright"><span id="syncLabel">НЕ СИНХРОНИЗИРОВАНО</span><span id="clock">--:--</span><span id="appVersion" title="Версия Matthew Hub">v1.3.1</span></div></header>
+<header class="top"><div class="brand">MATTHEW DESKTOP</div><div class="topright"><span id="syncLabel">НЕ СИНХРОНИЗИРОВАНО</span><button id="cloudAccountBtn" class="cloud-account-btn" type="button">CLOUD</button><span id="clock">--:--</span><span id="appVersion" title="Версия Matthew Hub">v1.3.2</span></div></header>
 <main class="desktop" id="desktop"></main>
 <div class="status" id="status" role="status" aria-live="polite">Открой настройки и укажи GitHub-репозиторий</div>
 <div class="dockwrap"><nav class="dock">
@@ -358,6 +360,7 @@ $('authSignUp').onclick=async()=>{
  else $('authMessage').textContent='Аккаунт создан.';
 };
 $('authSignOut').onclick=async()=>{const {error}=await cloudClient.auth.signOut();if(error)$('authMessage').textContent=error.message};
+$('cloudAccountBtn').onclick=()=>{showAuth(cloudUser?'Аккаунт Matthew Cloud подключён.':'Войди в Matthew Cloud.');if(cloudUser){$('authEmail').value=cloudUser.email||'';$('authSignOut').hidden=false;}};
 $('accountBtn').onclick=()=>{if(cloudUser){showAuth('Аккаунт подключён.');$('authEmail').value=cloudUser.email||'';$('authSignOut').hidden=false;}else showAuth();};
 cloudClient.auth.onAuthStateChange((_event,session)=>{handleAuthState(session)});
 (async()=>{
