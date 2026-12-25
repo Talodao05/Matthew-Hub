@@ -7,8 +7,10 @@ if (saved && saved.harvested === 0 && saved.money === 100 && saved.beds.every(be
 export const state = saved || {
   money: STARTING_MONEY,
   harvested: 0,
+  inventory: {},
   beds: Array.from({ length: STARTING_BEDS }, () => ({ cropId: null, plantedAt: null, readyAt: null }))
 };
+state.inventory ||= {};
 export function persist() { saveGame(state); }
 export function bedPrice() {
   const extraBeds = Math.max(0, state.beds.length - STARTING_BEDS);
