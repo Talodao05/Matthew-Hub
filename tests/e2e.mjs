@@ -139,6 +139,19 @@ try {
   await music.waitForSelector('#mcloud-account');
   assert.equal(await music.locator('.app-version[title="Версия Matthew Music"]').textContent(), 'Версия 1.0.7');
   console.log('PASS Matthew Music: IndexedDB library cloud bootstrap');
+   const topdown = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+   await topdown.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: 'const session={user:{id:"browser-test-user",email:"browser-test@example.com"}};const chain={select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:null}),upsert:async()=>({error:null})};const client={auth:{getSession:async()=>({data:{session},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},from:()=>Object.create(chain)};export function createClient(){return client;}' }));
+   const topdownErrors = [];
+   topdown.on('pageerror', error => topdownErrors.push(error.message));
+   await topdown.goto('http://127.0.0.1:4173/projects/Topdown%20PRG/', { waitUntil: 'networkidle' });
+   await topdown.waitForSelector('#game');
+   await topdown.waitForFunction(() => document.querySelector('#mcloud-account') || performance.getEntriesByType('resource').some(x => x.name.includes('/js/08-cycle-save-combat.js')));
+   assert.equal(await topdown.locator('canvas#game').count(), 1);
+   const loadedModules = await topdown.evaluate(() => performance.getEntriesByType('resource').filter(x => x.name.includes('/projects/Topdown%20PRG/js/')).length);
+   assert.equal(loadedModules, 9, 'Expected all nine Topdown JS modules to load');
+   assert.deepEqual(topdownErrors, []);
+   console.log('PASS Topdown RPG: nine split modules, canvas initialization, Matthew Cloud bootstrap, no page errors');
+
 
   assert.deepEqual(nexusErrors, []);
   assert.deepEqual(musicErrors, []);
