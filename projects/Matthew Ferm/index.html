@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17251a">
+  <title>Matthew Ferm</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="back-link" href="../../" aria-label="На рабочий стол">←</a>
+      <div><p class="eyebrow">MATTHEW GAMES</p><h1>Matthew <span>Ferm</span></h1></div>
+      <div class="weather" aria-label="На ферме солнечно">☀️ <span>Тепло</span></div>
+    </header>
+    <main>
+      <section class="summary">
+        <div class="money-card"><span class="summary-label">ТВОИ МОНЕТЫ</span><strong id="money">0</strong><span class="coin">●</span></div>
+        <div class="summary-stats">
+          <div><span>Урожай собрано</span><strong id="harvested">0</strong></div>
+          <div><span>Грядки</span><strong id="bed-count">5</strong></div>
+        </div>
+      </section>
+      <section class="farm-section">
+        <div class="section-heading"><div><p class="eyebrow">ТВОЁ ХОЗЯЙСТВО</p><h2>Моя ферма <span class="leaf">✳</span></h2></div><span class="farm-tag">Участок № 1</span></div>
+        <div id="beds" class="beds" aria-live="polite"></div>
+        <button id="buy-bed" class="buy-bed"><span class="plus">＋</span><span><b>Новая грядка</b><small>Расширить ферму</small></span><strong id="bed-price">100 ●</strong></button>
+      </section>
+      <section class="seed-section">
+        <div class="section-heading"><div><p class="eyebrow">МАГАЗИН</p><h2>Семена</h2></div><span class="seed-hint">Выбери культуру</span></div>
+        <div id="seed-list" class="seed-list"></div>
+      </section>
+      <footer>Matthew Ferm <span>·</span> ранняя версия 0.1</footer>
+    </main>
+    <div id="toast" class="toast" role="status"></div>
+  </div>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
