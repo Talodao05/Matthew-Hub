@@ -5,15 +5,16 @@ import { cropProgress } from './crops.js';
 const $ = selector => document.querySelector(selector);
 let activePanel = 'shop';
 let pointerDrag = null;
+let dragStarted = false;
 
-export function render(onPlant, onCollect, onBuyBed, onBuySeed) {
+export function render() {
   $('#money').textContent = Math.floor(state.money).toLocaleString('ru-RU');
   $('#harvested').textContent = state.harvested.toLocaleString('ru-RU');
   $('#bed-count').textContent = state.beds.length;
   const price = bedPrice();
 
   $('#beds').innerHTML = state.beds.map((bed, index) => {
-    if (!bed.cropId) return `<article class="bed empty-bed" data-bed="${index}" data-drop-bed="${index}">
+    if (!bed.cropId || !CROPS[bed.cropId]) return `<article class="bed empty-bed" data-drop-bed="${index}">
       <span class="bed-number">Грядка ${index + 1}</span>
     </article>`;
     const crop = CROPS[bed.cropId];
@@ -28,11 +29,8 @@ export function render(onPlant, onCollect, onBuyBed, onBuySeed) {
       <button class="collect" data-collect="${index}" ${ready ? '' : 'disabled'}>${ready ? 'Собрать +' + crop.harvestPrice + ' ●' : 'Растёт'}</button>
     </article>`;
   }).join('') + `<button class="bed add-bed-card" id="buy-bed" ${state.money < price ? 'disabled' : ''}>
-      <span class="add-bed-plus">＋</span><b>Новая грядка</b><strong>${price.toLocaleString('ru-RU')} ●</strong>
-    </button>`;
-
-  $('#beds').querySelectorAll('[data-collect]').forEach(button => button.addEventListener('click', () => onCollect(Number(button.dataset.collect))));
-  $('#buy-bed').addEventListener('click', onBuyBed);
+    <span class="add-bed-plus">＋</span><b>Новая грядка</b><strong>${price.toLocaleString('ru-RU')} ●</strong>
+  </button>`;
 
   const seedMarkup = crop => `<article class="seed-card">
     <div class="seed-icon">${crop.emoji}</div>
@@ -44,75 +42,106 @@ export function render(onPlant, onCollect, onBuyBed, onBuySeed) {
     <article class="seed-card inventory-seed" draggable="true" data-drag-seed="${crop.id}">
       <div class="seed-icon">${crop.emoji}</div><div class="seed-info"><b>${crop.name}</b><span>Семян в запасе</span></div><strong class="seed-count">×${state.inventory[crop.id]}</strong>
     </article>`).join('') || '<p class="inventory-empty">Инвентарь пока пустой.</p>';
-  const total = Object.values(state.inventory).reduce((sum, count) => sum + count, 0);
-  $('#inventory-total').textContent = total;
-
+  $('#inventory-total').textContent = Object.values(state.inventory).reduce((sum, count) => sum + count, 0);
+  $('#shop-panel').hidden = activePanel !== 'shop';
+  $('#inventory-panel').hidden = activePanel !== 'inventory';
+  $('#panel-title').textContent = activePanel === 'shop' ? 'Магазин' : 'Инвентарь';
   document.querySelectorAll('.panel-tab').forEach(button => {
     button.classList.toggle('active', button.dataset.panel === activePanel);
-    button.onclick = () => {
-      activePanel = button.dataset.panel;
-      $('#panel-title').textContent = activePanel === 'shop' ? 'Магазин' : 'Инвентарь';
-      $('#shop-panel').hidden = activePanel !== 'shop';
-      $('#inventory-panel').hidden = activePanel !== 'inventory';
-      document.querySelectorAll('.panel-tab').forEach(tab => tab.classList.toggle('active', tab === button));
-    };
-  });
-
-  document.querySelectorAll('[data-seed-buy]').forEach(button => button.onclick = () => onBuySeed(button.dataset.seedBuy));
-  document.querySelectorAll('[data-drag-seed]').forEach(card => {
-    card.addEventListener('dragstart', event => {
-      event.dataTransfer.setData('text/plain', card.dataset.dragSeed);
-      event.dataTransfer.effectAllowed = 'move';
-    });
-    card.addEventListener('pointerdown', event => {
-      if (event.target.closest('button')) return;
-      if (event.pointerType === 'mouse') return;
-      pointerDrag = { cropId: card.dataset.dragSeed, x: event.clientX, y: event.clientY, ghost: null };
-    });
-  });
-  $('#beds').querySelectorAll('[data-drop-bed]').forEach(bed => {
-    bed.addEventListener('dragover', event => { event.preventDefault(); bed.classList.add('drop-target'); });
-    bed.addEventListener('dragleave', () => bed.classList.remove('drop-target'));
-    bed.addEventListener('drop', event => {
-      event.preventDefault();
-      bed.classList.remove('drop-target');
-      const cropId = event.dataTransfer.getData('text/plain');
-      if (cropId) onPlant(Number(bed.dataset.dropBed), cropId);
-    });
   });
 }
 
+function plantAt(bed, cropId) {
+  if (!bed || !cropId) return;
+  window.dispatchEvent(new CustomEvent('farm-plant-drop', {
+    detail: { index: Number(bed.dataset.dropBed), cropId }
+  }));
+}
+
+$('#seed-section')?.addEventListener('click', event => {
+  const tab = event.target.closest('[data-panel]');
+  if (tab) {
+    activePanel = tab.dataset.panel;
+    render();
+    return;
+  }
+  const buy = event.target.closest('[data-seed-buy]');
+  if (buy && !buy.disabled) window.dispatchEvent(new CustomEvent('farm-buy-seed', { detail: buy.dataset.seedBuy }));
+});
+
+$('#beds')?.addEventListener('click', event => {
+  const collect = event.target.closest('[data-collect]');
+  if (collect && !collect.disabled) window.dispatchEvent(new CustomEvent('farm-collect', { detail: Number(collect.dataset.collect) }));
+  if (event.target.closest('#buy-bed')) window.dispatchEvent(new CustomEvent('farm-buy-bed'));
+});
+
+$('#inventory-list')?.addEventListener('dragstart', event => {
+  const card = event.target.closest('[data-drag-seed]');
+  if (!card || !event.dataTransfer) return;
+  event.dataTransfer.setData('text/plain', card.dataset.dragSeed);
+  event.dataTransfer.effectAllowed = 'copy';
+});
+$('#beds')?.addEventListener('dragover', event => {
+  const bed = event.target.closest('[data-drop-bed]');
+  if (!bed) return;
+  event.preventDefault();
+  bed.classList.add('drop-target');
+});
+$('#beds')?.addEventListener('dragleave', event => {
+  const bed = event.target.closest('[data-drop-bed]');
+  if (bed && !bed.contains(event.relatedTarget)) bed.classList.remove('drop-target');
+});
+$('#beds')?.addEventListener('drop', event => {
+  const bed = event.target.closest('[data-drop-bed]');
+  if (!bed) return;
+  event.preventDefault();
+  bed.classList.remove('drop-target');
+  plantAt(bed, event.dataTransfer?.getData('text/plain'));
+});
+
+$('#inventory-list')?.addEventListener('pointerdown', event => {
+  const card = event.target.closest('[data-drag-seed]');
+  if (!card || event.pointerType === 'mouse') return;
+  pointerDrag = { cropId: card.dataset.dragSeed, x: event.clientX, y: event.clientY, ghost: null, pointerId: event.pointerId };
+  dragStarted = false;
+});
 document.addEventListener('pointermove', event => {
-  if (!pointerDrag) return;
+  if (!pointerDrag || event.pointerId !== pointerDrag.pointerId) return;
+  const distance = Math.hypot(event.clientX - pointerDrag.x, event.clientY - pointerDrag.y);
+  if (!pointerDrag.ghost && distance < 10) return;
+  event.preventDefault();
   if (!pointerDrag.ghost) {
-    if (Math.hypot(event.clientX - pointerDrag.x, event.clientY - pointerDrag.y) < 8) return;
     const crop = CROPS[pointerDrag.cropId];
     pointerDrag.ghost = document.createElement('div');
     pointerDrag.ghost.className = 'drag-ghost';
-    pointerDrag.ghost.textContent = crop.emoji;
+    pointerDrag.ghost.textContent = crop?.emoji || '🌱';
     document.body.append(pointerDrag.ghost);
+    dragStarted = true;
   }
   pointerDrag.ghost.style.left = event.clientX + 'px';
   pointerDrag.ghost.style.top = event.clientY + 'px';
   document.querySelectorAll('[data-drop-bed]').forEach(bed => {
-    const r = bed.getBoundingClientRect();
-    bed.classList.toggle('drop-target', event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom);
+    const rect = bed.getBoundingClientRect();
+    bed.classList.toggle('drop-target', event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom);
   });
-});
-document.addEventListener('pointerup', event => {
-  if (!pointerDrag) return;
+}, { passive: false });
+
+function finishPointerDrag(event) {
+  if (!pointerDrag || event.pointerId !== pointerDrag.pointerId) return;
   const drag = pointerDrag;
   pointerDrag = null;
   drag.ghost?.remove();
   document.querySelectorAll('.drop-target').forEach(bed => bed.classList.remove('drop-target'));
   if (!drag.ghost) return;
   const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-drop-bed]');
-  if (target) window.dispatchEvent(new CustomEvent('farm-plant-drop', { detail: { index: Number(target.dataset.dropBed), cropId: drag.cropId } }));
-});
+  if (target) plantAt(target, drag.cropId);
+}
+document.addEventListener('pointerup', finishPointerDrag);
+document.addEventListener('pointercancel', finishPointerDrag);
 
 export function updateGrowth() {
   state.beds.forEach((bed, index) => {
-    if (!bed.cropId) return;
+    if (!bed.cropId || !CROPS[bed.cropId]) return;
     const progress = cropProgress(bed);
     const ready = progress >= 1;
     const left = Math.max(0, Math.ceil((bed.readyAt - Date.now()) / 1000));
@@ -122,9 +151,8 @@ export function updateGrowth() {
     if (fill) fill.style.width = Math.round(progress * 100) + '%';
     if (timer) timer.textContent = ready ? 'Готово' : left + ' сек.';
     if (button && ready && button.disabled) {
-      const crop = CROPS[bed.cropId];
       button.disabled = false;
-      button.textContent = 'Собрать +' + crop.harvestPrice + ' ●';
+      button.textContent = 'Собрать +' + CROPS[bed.cropId].harvestPrice + ' ●';
     }
   });
 }
