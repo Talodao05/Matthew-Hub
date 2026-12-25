@@ -528,7 +528,6 @@ function drawMageTower(t) { drawMageTowerG(ctx, t); }
 // 5 комнат с разным видом; ветвящаяся схема, случайная при каждом входе. Вход — E у двери, выход — через южный проём входного зала
 const TOWER_INT = { W: 1000, H: 620, T: 30, DOOR: 110, nodes: [], cur: 0, rooms: [], room: null, saved: null, from: null, doorOut: null, bolts: [] };
 const TOWER_ROOM_NAMES = ['Входной зал', 'Библиотека', 'Алхимическая', 'Зал рун', 'Кладовая', 'Комната босса'];
-const TOWER_ROOM_FLOOR = ['#4a4742', '#5a3f28', '#2f4a3a', '#3b2a55', '#4a3d2e', '#2a1d3a'];
 const TOWER_DIRS = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
 const TOWER_OPP = { N: 'S', S: 'N', E: 'W', W: 'E' };
 const TOWER_ARRIVE = {
