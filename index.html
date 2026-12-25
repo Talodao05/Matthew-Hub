@@ -57,7 +57,7 @@ label{display:block;font-size:12px;color:#bbb;margin:12px 0 6px}input{width:100%
 .tile.drop-after,.folder-zone.drop-after{outline:2px solid #a6d879;outline-offset:2px}
 
 
-/* v1.1.4 — desktop appearance settings */
+/* v1.2.0 — desktop appearance settings */
 :root{--desktop-scale:1}
 .desktop{grid-template-columns:repeat(auto-fill,calc(88px * var(--desktop-scale)));grid-auto-rows:calc(112px * var(--desktop-scale));gap:calc(10px * var(--desktop-scale)) calc(14px * var(--desktop-scale))}
 .desktop>.tile{width:calc(88px * var(--desktop-scale));height:calc(108px * var(--desktop-scale));min-width:calc(88px * var(--desktop-scale));grid-template-rows:calc(53px * var(--desktop-scale)) calc(30px * var(--desktop-scale));gap:calc(7px * var(--desktop-scale));padding:calc(4px * var(--desktop-scale)) calc(2px * var(--desktop-scale)) 0}
@@ -86,6 +86,21 @@ label{display:block;font-size:12px;color:#bbb;margin:12px 0 6px}input{width:100%
  .desktop>.tile .ico{width:calc(47px * var(--desktop-scale));height:calc(47px * var(--desktop-scale));min-width:calc(47px * var(--desktop-scale));min-height:calc(47px * var(--desktop-scale))}
  .desktop>.tile .ico svg{width:calc(32px * var(--desktop-scale));height:calc(32px * var(--desktop-scale))}
 }
+
+/* v1.2.0 — themes, generated wallpapers, dock opacity, desktop grid and sync controls */
+:root{--dock-alpha:.75}
+.dock{background:rgba(25,25,25,var(--dock-alpha))}
+.wall{transition:background .35s ease}
+.wall:after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;background-image:repeating-linear-gradient(135deg,transparent 0 34px,#ffffff08 35px 36px,transparent 37px 70px);mix-blend-mode:screen}
+html[data-theme="midnight"] .wall{background:radial-gradient(ellipse at 70% 20%,#34343b 0,transparent 38%),radial-gradient(ellipse at 15% 85%,#202027 0,transparent 35%),repeating-linear-gradient(45deg,#0b0b10 0 22px,#111118 22px 44px,#0b0b10 44px 66px)}
+html[data-theme="aurora"] .wall{background:radial-gradient(ellipse at 20% 20%,#164e63 0,transparent 42%),radial-gradient(ellipse at 80% 70%,#334155 0,transparent 40%),repeating-linear-gradient(125deg,#07131b 0 30px,#0d202b 31px 33px,#08151f 34px 66px)}
+html[data-theme="sakura"] .wall{background:radial-gradient(ellipse at 75% 18%,#69445b 0,transparent 38%),radial-gradient(ellipse at 15% 85%,#3e304d 0,transparent 40%),repeating-linear-gradient(135deg,#171018 0 28px,#251723 29px 31px,#171018 32px 60px)}
+html[data-theme="matrix"] .wall{background:radial-gradient(ellipse at 50% 40%,#153d2a 0,transparent 55%),repeating-linear-gradient(90deg,#06110b 0 19px,#0b2114 20px 21px,#06110b 22px 40px)}
+html[data-theme="matrix"] .wall:after{opacity:.32;background-image:repeating-linear-gradient(0deg,transparent 0 18px,#73f5a022 19px 20px),repeating-linear-gradient(90deg,transparent 0 18px,#73f5a022 19px 20px)}
+.desktop.grid-on{background-image:linear-gradient(#ffffff0c 1px,transparent 1px),linear-gradient(90deg,#ffffff0c 1px,transparent 1px);background-size:24px 24px}
+.setting-select{width:100%;padding:11px 12px;border-radius:9px;border:1px solid #444;background:#0c0c0c;color:white;outline:none}
+.settings-modal input[type=checkbox]{padding:0;cursor:pointer}
+
 </style>
 </head>
 <body>
@@ -101,10 +116,23 @@ label{display:block;font-size:12px;color:#bbb;margin:12px 0 6px}input{width:100%
  <section class="settings-modal">
   <h2 id="settingsTitle">Настройки рабочего стола</h2>
   <p class="desc">Настрой внешний вид Matthew Desktop. Изменения сохраняются на этом устройстве.</p>
+  <label for="themeSelect">Тема и обои</label>
+  <select id="themeSelect" class="setting-select">
+   <option value="midnight">Midnight — графитовый узор</option>
+   <option value="aurora">Aurora — холодные волны</option>
+   <option value="sakura">Sakura — мягкая геометрия</option>
+   <option value="matrix">Matrix — цифровая сетка</option>
+  </select>
   <div class="settings-row"><label for="iconScale">Размер иконок и папок</label><output class="settings-value" id="iconScaleValue">100%</output></div>
   <input id="iconScale" type="range" min="70" max="140" step="5" value="100">
   <div class="settings-scale-labels"><span>Компактно</span><span>Крупно</span></div>
-  <p class="settings-note">Ползунок меняет размер значков, подписи и папок вместе.</p>
+  <div class="settings-row"><label for="dockOpacity">Прозрачность панели</label><output class="settings-value" id="dockOpacityValue">75%</output></div>
+  <input id="dockOpacity" type="range" min="20" max="100" step="5" value="75">
+  <div class="settings-row"><label for="desktopGrid">Сетка рабочего стола</label><input id="desktopGrid" type="checkbox" style="width:20px;height:20px;accent-color:#b5dc83"></div>
+  <div class="settings-row"><label for="autoSync">Автосинхронизация</label><input id="autoSync" type="checkbox" style="width:20px;height:20px;accent-color:#b5dc83"></div>
+  <label for="syncInterval">Интервал синхронизации</label>
+  <select id="syncInterval" class="setting-select"><option value="1">Каждую минуту</option><option value="5">Каждые 5 минут</option><option value="15">Каждые 15 минут</option><option value="30">Каждые 30 минут</option></select>
+  <p class="settings-note">Обои с геометрическими узорами генерируются CSS-кодом — никаких картинок извне.</p>
   <div class="actions"><button id="settingsReset">Сбросить</button><button class="primary" id="settingsClose">Готово</button></div>
  </section>
 </div>
@@ -264,19 +292,34 @@ async function sync(){
 }
 $('createFolderBtn').onclick=()=>{const name=prompt('Название новой папки:');if(!name||!name.trim())return;const folders=getFolders();folders.push({id:'folder-'+Date.now(),name:name.trim(),appIds:[]});saveFolders(folders);render();setStatus('Папка создана — перетащи в неё приложения.')};
 
+const PREF={theme:'md_theme',dock:'md_dock_opacity',grid:'md_desktop_grid',auto:'md_auto_sync',interval:'md_sync_interval'};
+function applyTheme(v){const theme=['midnight','aurora','sakura','matrix'].includes(v)?v:'midnight';document.documentElement.dataset.theme=theme;$('themeSelect').value=theme;localStorage.setItem(PREF.theme,theme)}
+function applyDockOpacity(v){const n=Math.max(20,Math.min(100,Number(v)||75));document.documentElement.style.setProperty('--dock-alpha',String(n/100));$('dockOpacity').value=n;$('dockOpacityValue').textContent=n+'%';localStorage.setItem(PREF.dock,String(n))}
+function applyGrid(v){$('desktop').classList.toggle('grid-on',!!v);$('desktopGrid').checked=!!v;localStorage.setItem(PREF.grid,v?'1':'0')}
+function configureAutoSync(){const enabled=localStorage.getItem(PREF.auto)!=='0';const interval=[1,5,15,30].includes(Number(localStorage.getItem(PREF.interval)))?Number(localStorage.getItem(PREF.interval)):5;$('autoSync').checked=enabled;$('syncInterval').value=String(interval);$('syncInterval').disabled=!enabled;if(timer)clearInterval(timer);timer=enabled?setInterval(sync,interval*60000):null}
 $('settingsBtn').onclick=openSettings;
 $('settingsClose').onclick=closeSettings;
-$('settingsReset').onclick=()=>applyIconScale(100);
+$('settingsReset').onclick=()=>{applyIconScale(100);applyTheme('midnight');applyDockOpacity(75);applyGrid(false);localStorage.setItem(PREF.auto,'1');localStorage.setItem(PREF.interval,'5');configureAutoSync()};
 $('iconScale').addEventListener('input',e=>applyIconScale(e.target.value));
+$('themeSelect').addEventListener('change',e=>applyTheme(e.target.value));
+$('dockOpacity').addEventListener('input',e=>applyDockOpacity(e.target.value));
+$('desktopGrid').addEventListener('change',e=>applyGrid(e.target.checked));
+$('autoSync').addEventListener('change',e=>{localStorage.setItem(PREF.auto,e.target.checked?'1':'0');configureAutoSync()});
+$('syncInterval').addEventListener('change',e=>{localStorage.setItem(PREF.interval,e.target.value);configureAutoSync()});
 $('settingsBack').addEventListener('click',e=>{if(e.target===$('settingsBack'))closeSettings()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSettings()});
 applyIconScale(localStorage.getItem(SCALE_KEY)||100);
+applyTheme(localStorage.getItem(PREF.theme)||'midnight');
+applyDockOpacity(localStorage.getItem(PREF.dock)||75);
+applyGrid(localStorage.getItem(PREF.grid)==='1');
+if(localStorage.getItem(PREF.auto)===null)localStorage.setItem(PREF.auto,'1');
+configureAutoSync();
 $('syncBtn').onclick=sync;$('githubBtn').onclick=()=>window.open('https://github.com/Talodao05/Matthew-Hub','_blank','noopener');
 $('openMenu').onclick=()=>{if(selected)openProject(selected);$('menu').style.display='none'};
 $('visitMenu').onclick=()=>{if(selected)openProject(selected);$('menu').style.display='none'};
 $('removeMenu').onclick=()=>{if(selected){const h=JSON.parse(localStorage.getItem('md_hidden')||'[]');h.push(selected.id);localStorage.setItem('md_hidden',JSON.stringify([...new Set(h)]));render()}$('menu').style.display='none'};
 document.addEventListener('click',e=>{if(!$('menu').contains(e.target))$('menu').style.display='none'});
-sync();timer=setInterval(sync,config.interval*60000);
+sync();
 </script>
 </body>
 </html>
