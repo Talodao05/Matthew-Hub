@@ -96,3 +96,9 @@ main{display:grid;grid-template-columns:270px minmax(0,1fr);grid-template-areas:
 /* v0.1.0 — prevent planted bed controls from being clipped */
 .bed.planted{height:230px;min-height:230px;overflow:visible}
 @media(max-width:760px){.bed.planted{height:216px;min-height:216px}}
+
+
+/* v0.1.1 — visible crop growth stages */
+.crop-emoji.stage-change{animation:crop-stage-pop .42s cubic-bezier(.2,.8,.25,1) both}
+@keyframes crop-stage-pop{0%{transform:translateY(7px) scale(calc(var(--growth,.55) * .72));filter:brightness(1.5)}65%{transform:translateY(-3px) scale(calc(var(--growth,.55) * 1.12))}100%{transform:translateY(0) scale(var(--growth,.55));filter:brightness(1)}}
+@media(prefers-reduced-motion:reduce){.crop-emoji.stage-change{animation:none}}
