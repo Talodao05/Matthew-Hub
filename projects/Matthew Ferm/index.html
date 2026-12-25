@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#17251a">
   <title>Matthew Ferm</title>
-  <link rel="stylesheet" href="./css/style.css?v=0.2">
+  <link rel="stylesheet" href="./css/style.css?v=0.3">
 </head>
 <body>
   <div class="app-shell">
@@ -25,13 +25,15 @@
       <section class="farm-section">
         <div class="section-heading"><div><p class="eyebrow">ТВОЁ ХОЗЯЙСТВО</p><h2>Моя ферма <span class="leaf">✳</span></h2></div><span class="farm-tag">Участок № 1</span></div>
         <div id="beds" class="beds" aria-live="polite"></div>
-        <button id="buy-bed" class="buy-bed"><span class="plus">＋</span><span><b>Новая грядка</b><small>Расширить ферму</small></span><strong id="bed-price">100 ●</strong></button>
+        
       </section>
       <section class="seed-section">
-        <div class="section-heading"><div><p class="eyebrow">МАГАЗИН</p><h2>Семена</h2></div><span class="seed-hint">Выбери культуру</span></div>
-        <div id="seed-list" class="seed-list"></div>
+        <div class="section-heading"><div><p class="eyebrow">ХРАНИЛИЩЕ</p><h2 id="panel-title">Магазин</h2></div></div>
+        <div class="panel-tabs"><button class="panel-tab active" data-panel="shop">Магазин</button><button class="panel-tab" data-panel="inventory">Инвентарь <span id="inventory-total">0</span></button></div>
+        <div id="shop-panel"><div id="seed-list" class="seed-list"></div></div>
+        <div id="inventory-panel" hidden><div id="inventory-list" class="seed-list"></div><p class="inventory-note">Перетащи семена на свободную грядку.</p></div>
       </section>
-      <footer>Matthew Ferm <span>·</span> ранняя версия 0.2</footer>
+      <footer>Matthew Ferm <span>·</span> ранняя версия 0.3</footer>
     </main>
     <div id="toast" class="toast" role="status"></div>
   </div>
