@@ -88,7 +88,7 @@ function loop(now) {
   last = now;
   if (player.deadT > 0) updateDeath(dt);
   else if (hitStop > 0) hitStop -= dt;   // короткая пауза на попадании — сочнее удар
-  else if (!settingsOpen && !mapOpen && !workbenchOpen && !chestOpen) update(dt);
+  else if (!settingsOpen && !mapOpen && !workbenchOpen && !chestOpen && !inventoryOpen && !dialogOpen && !furnaceOpen && !profOpen && !cookOpen && !ritualOpen && !hugoShopOpen) update(dt);
   draw();
   const mmOn = loc === 'surface' || loc === 'east';
   mmCanvas.style.display = mmOn ? '' : 'none';
@@ -294,18 +294,20 @@ document.addEventListener('pointercancel', e => endDrag(e, false));
 
 // ---------- Сохранение (localStorage) ----------
 const SAVE_KEY = 'topdown_save_v1';
+const SAVE_BACKUP_KEY = SAVE_KEY + '_backup';
 function saveGame() {
-  if (resetting || saveBlocked || loc === 'sandmine') return;
+  if (resetting) return;
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({
+    const previous = localStorage.getItem(SAVE_KEY);
+    const snapshot = {
       v: 1,
-      loc: loc === 'tower' ? (TOWER_INT.from === 'east' ? 'east' : 'surface') : loc === 'east' ? 'east' : 'surface',
+      loc: loc === 'tower' ? (TOWER_INT.from === 'east' ? 'east' : 'surface') : (loc === 'east' || (loc === 'sandmine' && SANDMINE.surf?.from === 'east')) ? 'east' : 'surface',
       backpack, hotbarItems, selectedSlot,
-      player: { x: loc === 'mine' ? MINE.shaft.x : loc === 'home' ? homeDoorOut().x : loc === 'tower' ? TOWER_INT.doorOut.x : player.x, y: loc === 'mine' ? MINE.shaft.y : loc === 'home' ? homeDoorOut().y : loc === 'tower' ? TOWER_INT.doorOut.y : player.y, hp: player.hp, stamina: player.stamina,
+      player: { x: loc === 'sandmine' ? ABANDONED_MINE.mouthX : loc === 'mine' ? MINE.shaft.x : loc === 'home' ? homeDoorOut().x : loc === 'tower' ? TOWER_INT.doorOut.x : player.x, y: loc === 'sandmine' ? ABANDONED_MINE.mouthY + 96 : loc === 'mine' ? MINE.shaft.y : loc === 'home' ? homeDoorOut().y : loc === 'tower' ? TOWER_INT.doorOut.y : player.y, hp: player.hp, stamina: player.stamina,
                 xp: player.xp, level: player.level, coins: player.coins, stats: player.stats },
       quest: { act: Object.fromEntries(Object.entries(quest.act).map(([k, v]) => [k, v.until ? { p: v.progress, u: v.until } : v.progress])), done: { ...quest.done } },
       scorpKilled: !!quest.done.scorp,
-      stonesTaken: (loc === 'east' ? surfStash.stones : loc !== 'surface' ? surf.stash.stones : stones).filter(st => st.taken).map(st => st.idx),
+      stonesTaken: stones.filter(st => st.taken).map(st => st.idx),
       gear: { ...player.gear },
       profs: prof,
       furnace: { ore: furnace.ore, coal: furnace.coal, ingots: furnace.ingots, prog: furnace.prog, oreKind: furnace.oreKind, resKind: furnace.resKind },
@@ -327,14 +329,29 @@ function saveGame() {
       homeFurniture: homeFurniture.map(f => ({ id: f.id, x: f.x, y: f.y, items: f.items || null })),
       bossRespawnAt: BOSS ? (BOSS.respawnAt || 0) : 0,
       campfire: CAMPFIRE ? { raw: CAMPFIRE.raw, cooked: CAMPFIRE.cooked, prog: CAMPFIRE.prog, rawId: CAMPFIRE.rawId } : null,
-    }));
-  } catch (e) { /* хранилище недоступно: играем без сохранения */ }
+      groundLoot: groundLoot.map(({x,y,t,bob,id}) => ({x,y,t,bob,id})),
+      zoneStones: { active: stones.filter(st => st.taken).map(st => st.idx) },
+      savedAt: Date.now()
+    };
+    const serialized = JSON.stringify(snapshot);
+    if (previous && previous !== serialized) localStorage.setItem(SAVE_BACKUP_KEY, previous);
+    localStorage.setItem(SAVE_KEY, serialized);
+  } catch (e) { console.warn('Не удалось сохранить игру:', e); }
 }
 function loadGame() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return false;
-    const d = JSON.parse(raw);
+    let d;
+    try { d = JSON.parse(raw); }
+    catch (primaryError) {
+      try { localStorage.setItem(SAVE_KEY + '_corrupt_' + Date.now(), raw); } catch (_) {}
+      const backup = localStorage.getItem(SAVE_BACKUP_KEY);
+      if (!backup) throw primaryError;
+      d = JSON.parse(backup);
+      toast('Основное сохранение повреждено: восстановлена резервная копия.');
+    }
+    if (!d || typeof d !== 'object') throw new Error('Некорректное сохранение');
     const num = (v, def) => Number.isFinite(v) ? v : def;
     const clean = (arr, n) => Array.from({ length: n }, (_, i) => {
       const st = Array.isArray(arr) ? arr[i] : null;
@@ -360,7 +377,12 @@ function loadGame() {
     furnace.prog = Math.max(0, num(fu.prog, 0));
     furnace.oreKind = (fu.oreKind === 'gold_ore' || fu.oreKind === 'ore') ? fu.oreKind : (furnace.ore > 0 ? 'ore' : null);
     furnace.resKind = (fu.resKind === 'gold_ingot' || fu.resKind === 'iron_ingot') ? fu.resKind : (furnace.ingots > 0 ? 'iron_ingot' : null);
-    if (Array.isArray(d.stonesTaken)) for (const i of d.stonesTaken) if (stones[i]) stones[i].taken = true;
+    const takenStones = Array.isArray(d.zoneStones?.active) ? d.zoneStones.active : d.stonesTaken;
+    if (Array.isArray(takenStones)) for (const i of takenStones) if (stones[i]) stones[i].taken = true;
+    groundLoot.length = 0;
+    if (Array.isArray(d.groundLoot)) for (const item of d.groundLoot) {
+      if (item && ITEMS[item.id] && Number.isFinite(item.x) && Number.isFinite(item.y)) groundLoot.push({x:item.x,y:item.y,t:num(item.t,0),bob:num(item.bob,0),id:item.id});
+    }
     hotbarItems.splice(0, hotbarItems.length, ...clean(d.hotbarItems, 7));
     selectedSlot = clamp(num(d.selectedSlot, 0), 0, 6);
     const p = d.player || {};
@@ -434,7 +456,14 @@ function loadGame() {
     }
     return true;
   } catch (e) {
-    saveBlocked = true;
+    console.error('Не удалось загрузить сохранение:', e);
+    try { const raw = localStorage.getItem(SAVE_KEY); if (raw) localStorage.setItem(SAVE_KEY + '_corrupt_' + Date.now(), raw); } catch (_) {}
+    const backup = (() => { try { return localStorage.getItem(SAVE_BACKUP_KEY); } catch (_) { return null; } })();
+    if (backup) {
+      try { localStorage.setItem(SAVE_KEY, backup); toast('Сохранение повреждено. Восстановлена резервная копия.'); return loadGame(); }
+      catch (restoreError) { console.error('Резервная копия повреждена:', restoreError); }
+    }
+    toast('Сохранение повреждено. Начата новая игра; автосохранение продолжит работать.');
     return false;
   }
 }
