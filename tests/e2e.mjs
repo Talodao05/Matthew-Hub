@@ -39,6 +39,14 @@ try {
       { id: 'beta', name: 'Beta', path: 'beta', url: 'https://example.com' }
     ] })
   }));
+  await page.route('https://cdn.jsdelivr.net/gh/Talodao05/Matthew-Hub@main/projects/desktop.json', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ projects: [
+      { id: 'alpha', name: 'Alpha', path: 'alpha', url: 'https://example.com' },
+      { id: 'beta', name: 'Beta', path: 'beta', url: 'https://example.com' }
+    ] })
+  }));
   await page.addInitScript(() => {
     localStorage.setItem('md_folders', JSON.stringify([
       { id: 'folder-a', name: 'Folder A', appIds: [] },
@@ -62,7 +70,9 @@ try {
   });
   await page.waitForFunction(() => !JSON.parse(localStorage.getItem('md_folders')).find(f => f.id === 'folder-a').appIds.includes('alpha'));
   assert.equal(await page.locator('#desktop > [data-id="alpha"]').count(), 1);
-  console.log('PASS Matthew Desktop: folder reorder, move app into folder, extract app');
+  await page.waitForFunction(() => document.querySelector('#syncLabel')?.textContent === 'СИНХРОНИЗИРОВАНО');
+  assert.equal(await page.locator('#desktop > [data-id="alpha"]').count(), 1);
+  console.log('PASS Matthew Desktop: folder reorder, move app into folder, extract app, GitHub CDN manifest sync');
 
   const farm = await browser.newPage();
   await farm.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: 'const session={user:{id:"browser-test-user",email:"browser-test@example.com"}};const chain={select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:null}),upsert:async()=>({error:null})};const client={auth:{getSession:async()=>({data:{session},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},from:()=>Object.create(chain)};export function createClient(){return client;}' }));
