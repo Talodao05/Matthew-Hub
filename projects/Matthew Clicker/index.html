@@ -9,7 +9,7 @@
 </head>
 <body>
   <div class="wrap">
-    <header class="top"><div class="brand">MATTHEW / LABS</div><div class="tag">BETA · v0.3</div></header>
+    <header class="top"><div class="brand">MATTHEW / LABS</div><div class="tag">BETA · v0.4</div></header>
     <div class="page-title">
       <div><h1>Matthew Clicker<span>.</span></h1><p>Просто кликай. Смотри, как растёт твой баланс.</p></div>
       <div class="wallet"><small>ТВОИ МОНЕТЫ</small><b id="coins">0</b><span>🪙</span></div>
@@ -17,19 +17,28 @@
     <nav class="tabs" aria-label="Разделы игры">
       <button class="tab active" data-tab="game">🎮 Игра</button>
       <button class="tab" data-tab="stats">📊 Статистика</button>
-      <button class="tab" data-tab="achievements">🏆 Достижения <span class="tab-count" id="achievementCount">0/0</span></button>
+      <button class="tab" data-tab="achievements">🏆 Достижения <span class="tab-count" id="achievementCount">0/8</span></button>
     </nav>
     <main>
       <section class="tab-page active" id="page-game">
         <div class="quick-stats">
           <div class="stat"><small>ЗА КЛИК</small><b id="power">+1</b></div>
-          
-          
         </div>
         <div class="game-layout">
-          <section class="panel clickzone" id="zone"><button class="coin" id="coin" aria-label="Получить монеты"><span>M</span></button><div class="hint">НАЖИМАЙ НА МОНЕТУ</div></section>
+          <section class="panel clickzone" id="zone">
+            <button class="coin" id="coin" aria-label="Получить монеты"><span>M</span></button>
+            <div class="hint">НАЖИМАЙ НА МОНЕТУ</div>
+          </section>
         </div>
         <section class="panel goal-panel"><div class="sectionhead"><div><h2>Следующая цель</h2><p id="goalHint">Заработай первые 100 монет.</p></div><b id="goalText">100 🪙</b></div><div class="progress"><div class="bar" id="goalBar"></div></div></section>
+        <section class="panel shop">
+          <div class="sectionhead"><div><h2>Магазин апгрейдов</h2><p>Прокачай силу каждого нажатия.</p></div><small>UPGRADES</small></div>
+          <article class="upgrade">
+            <div class="uicon">👟</div>
+            <div class="uinfo"><b>Rick Owens Ramones</b><small>+1 монета к клику за каждый уровень · Уровень <span id="ramonesLevel">0</span></small></div>
+            <button class="buy" id="buyRamones">50 🪙</button>
+          </article>
+        </section>
       </section>
       <section class="tab-page" id="page-stats" hidden>
         <div class="section-intro"><div><h2>Статистика</h2><p>Вся история твоего маленького состояния.</p></div><span class="intro-icon">📊</span></div>
@@ -37,14 +46,15 @@
           <article class="panel stat-card"><small>ВСЕГО ЗАРАБОТАНО</small><b id="total">0</b><span>🪙 монет</span></article>
           <article class="panel stat-card"><small>ТЕКУЩИЙ БАЛАНС</small><b id="balance">0</b><span>🪙 монет</span></article>
           <article class="panel stat-card"><small>ВСЕГО КЛИКОВ</small><b id="clicks">0</b><span>нажатий</span></article>
-          <article class="panel stat-card"><small>МОНЕТ ЗА КЛИК</small><b>+1</b><span>за каждое нажатие</span></article>
+          <article class="panel stat-card"><small>МОНЕТ ЗА КЛИК</small><b id="clickPowerStats">+1</b><span>с учётом апгрейдов</span></article>
+          <article class="panel stat-card"><small>УРОВЕНЬ RAMONES</small><b id="ramonesStats">0</b><span>уровней прокачки</span></article>
           <article class="panel stat-card"><small>ДОСТИЖЕНИЙ ОТКРЫТО</small><b id="statsAchievements">0</b><span>из 8 доступных</span></article>
         </div>
         <div class="panel reset-panel"><div><b>Начать с нуля?</b><p>Весь прогресс и достижения будут сброшены.</p></div><button class="reset" id="reset">СБРОСИТЬ ПРОГРЕСС</button></div>
       </section>
       <section class="tab-page" id="page-achievements" hidden>
         <div class="section-intro"><div><h2>Достижения</h2><p>Выполняй условия и собирай награды славы.</p></div><span class="intro-icon">🏆</span></div>
-        <div class="achievement-summary panel"><div><b id="achievementProgress">0 / 0</b><small>открыто достижений</small></div><div class="progress"><div class="bar" id="achievementBar"></div></div></div>
+        <div class="achievement-summary panel"><div><b id="achievementProgress">0 / 8</b><small>открыто достижений</small></div><div class="progress"><div class="bar" id="achievementBar"></div></div></div>
         <div class="achievement-list" id="achievementList"></div>
       </section>
     </main>
