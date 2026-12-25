@@ -1,0 +1,94 @@
+import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
+import assert from 'node:assert/strict';
+
+const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0.1'], { stdio: 'ignore' });
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+let browser;
+try {
+  await sleep(1200);
+  browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('https://raw.githubusercontent.com/**', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ projects: [
+      { id: 'alpha', name: 'Alpha', path: 'alpha', url: 'https://example.com' },
+      { id: 'beta', name: 'Beta', path: 'beta', url: 'https://example.com' }
+    ] })
+  }));
+  await page.addInitScript(() => {
+    localStorage.setItem('md_folders', JSON.stringify([
+      { id: 'folder-a', name: 'Folder A', appIds: [] },
+      { id: 'folder-b', name: 'Folder B', appIds: [] }
+    ]));
+    localStorage.setItem('md_folder_order', JSON.stringify(['folder-a', 'folder-b']));
+  });
+  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+  await page.locator('[data-folder="folder-a"]').waitFor();
+  await page.locator('[data-folder="folder-a"]').dragTo(page.locator('[data-folder="folder-b"]'), {
+    targetPosition: { x: 95, y: 190 }
+  });
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('md_folder_order') || '[]')[0] === 'folder-b');
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('md_folder_order'))), ['folder-b', 'folder-a']);
+
+  await page.locator('[data-id="alpha"]').dragTo(page.locator('[data-folder="folder-a"]'));
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('md_folders')).find(f => f.id === 'folder-a').appIds.includes('alpha'));
+  assert.ok(await page.locator('[data-folder="folder-a"] [data-id="alpha"]').count() === 1);
+  await page.locator('[data-folder="folder-a"] [data-id="alpha"]').dragTo(page.locator('#desktop'), {
+    targetPosition: { x: 700, y: 500 }
+  });
+  await page.waitForFunction(() => !JSON.parse(localStorage.getItem('md_folders')).find(f => f.id === 'folder-a').appIds.includes('alpha'));
+  assert.equal(await page.locator('#desktop > [data-id="alpha"]').count(), 1);
+  console.log('PASS Matthew Desktop: folder reorder, move app into folder, extract app');
+
+  const farm = await browser.newPage();
+  const farmErrors = [];
+  farm.on('pageerror', error => farmErrors.push(error.message));
+  await farm.addInitScript(() => {
+    localStorage.removeItem('matthew-ferm-save-v1');
+    localStorage.removeItem('matthew-ferm-save-backup-v1');
+  });
+  await farm.goto('http://127.0.0.1:4173/projects/Matthew%20Ferm/', { waitUntil: 'networkidle' });
+  await farm.waitForSelector('#seed-list .seed-card');
+  assert.equal(await farm.locator('#beds .empty-bed').count(), 5);
+  assert.equal(await farm.locator('#seed-list .seed-card').count(), 2);
+  assert.equal(await farm.locator('#money').innerText(), '10');
+
+  await farm.locator('[data-seed-buy="potato"]').click();
+  await farm.locator('[data-panel="inventory"]').click();
+  assert.equal(await farm.locator('#inventory-list [data-drag-seed="potato"]').count(), 1);
+  await farm.locator('#inventory-list [data-drag-seed="potato"]').dragTo(farm.locator('#beds [data-drop-bed="0"]'));
+  await farm.waitForSelector('#beds [data-bed="0"]');
+  await farm.reload({ waitUntil: 'networkidle' });
+  await farm.waitForSelector('#beds [data-bed="0"]');
+  assert.equal(await farm.locator('#beds [data-bed="0"] .bed-details b').innerText(), 'Картошка');
+  await farm.waitForTimeout(6200);
+  await farm.locator('[data-collect="0"]').click();
+  assert.equal(await farm.locator('#money').innerText(), '14');
+  assert.equal(await farm.locator('#beds .empty-bed').count(), 5);
+  console.log('PASS Matthew Ferm: five starting beds, shop, purchase, inventory, planting, save/reload, harvest');
+
+  const recovery = await browser.newPage();
+  await recovery.addInitScript(() => {
+    localStorage.setItem('matthew-ferm-save-v1', JSON.stringify({ beds: [] }));
+    localStorage.setItem('matthew-ferm-save-backup-v1', JSON.stringify({
+      money: 33, harvested: 2, inventory: { potato: 3 },
+      beds: Array.from({ length: 5 }, () => ({ cropId: null, plantedAt: null, readyAt: null }))
+    }));
+  });
+  await recovery.goto('http://127.0.0.1:4173/projects/Matthew%20Ferm/', { waitUntil: 'networkidle' });
+  assert.equal(await recovery.locator('#beds .empty-bed').count(), 5);
+  assert.equal(await recovery.locator('#money').innerText(), '33');
+  await recovery.locator('[data-panel="inventory"]').click();
+  assert.equal(await recovery.locator('#inventory-list [data-drag-seed="potato"] .seed-count').innerText(), '×3');
+  console.log('PASS Matthew Ferm: restore valid backup when primary save is empty');
+  assert.deepEqual(errors, []);
+  assert.deepEqual(farmErrors, []);
+  console.log('PASS no browser JavaScript errors');
+} finally {
+  if (browser) await browser.close();
+  server.kill();
+}
