@@ -61,7 +61,8 @@ try {
   await farm.locator('[data-panel="inventory"]').click();
   assert.equal(await farm.locator('#inventory-list [data-drag-seed="potato"]').count(), 1);
   await farm.locator('#inventory-list [data-drag-seed="potato"]').dragTo(farm.locator('#beds [data-drop-bed="0"]'));
-  await farm.waitForSelector('#beds [data-bed="0"]');
+  await farm.waitForFunction(() => document.querySelector('#beds [data-bed="0"]') || document.querySelector('#toast')?.textContent.includes('нет этих семян'), { timeout: 5000 });
+  assert.equal(await farm.locator('#beds [data-bed="0"]').count(), 1, 'Drag-and-drop planting failed. Toast: ' + await farm.locator('#toast').innerText() + '; save: ' + await farm.evaluate(() => localStorage.getItem('matthew-ferm-save-v1')));
   await farm.reload({ waitUntil: 'networkidle' });
   await farm.waitForSelector('#beds [data-bed="0"]');
   assert.equal(await farm.locator('#beds [data-bed="0"] .bed-details b').innerText(), 'Картошка');
