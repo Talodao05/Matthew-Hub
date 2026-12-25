@@ -4669,7 +4669,7 @@ class App {
 }
 
 async function exportNexusCloud(app,user){
-  if(app.editor && !(await app.editor.ensureSaved())) throw new Error('Не удалось сохранить открытую заметку перед синхронизацией');
+  if(app.queue && app.editor && !(await app.editor.ensureSaved())) throw new Error('Не удалось сохранить открытую заметку перед синхронизацией');
   if(app.queue) await app.queue.drain();
   const snap=await app.db.snapshotAll();
   const files=[];
