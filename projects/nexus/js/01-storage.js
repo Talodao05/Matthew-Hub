@@ -1,3 +1,5 @@
+"use strict";
+
 class Settings {
   constructor() { this.key = 'nexus_settings'; this.data = this._load(); }
   _defaults() { return { mode: 'live', sortBy: 'updatedAt', expanded: [], lastNoteId: null, recent: [], tabs: [], panel: true, sidebar: true, welcomed: false, filesView: 'grid', filesSort: 'createdAt', recentColors: [], underscore: 'underline' }; }
