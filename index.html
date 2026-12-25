@@ -122,7 +122,7 @@ function render(){
   d.appendChild(zone);
  });
  loose.forEach(p=>d.appendChild(makeAppTile(p)));
- d.addEventListener('dragover',e=>{
+ d.ondragover=e=>{
   const isFolder=e.dataTransfer.types.includes('application/x-matthew-folder');
   const isApp=e.dataTransfer.types.includes('application/x-matthew-app');
   if(!isFolder&&!isApp)return;
@@ -133,36 +133,48 @@ function render(){
    const r=target.getBoundingClientRect();
    target.classList.add(e.clientX<r.left+r.width/2?'drop-before':'drop-after');
   }
-});
- d.addEventListener('drop',e=>{
-  e.preventDefault();
+ };
+ d.ondrop=e=>{
   const folderId=e.dataTransfer.getData('application/x-matthew-folder');
   if(folderId){
+   e.preventDefault();
    const ids=getFolders().map(f=>f.id);
    const from=ids.indexOf(folderId);
    if(from<0)return;
-   const target=e.target.closest('.folder-zone');
-   if(target)return;
-   const desktopRect=d.getBoundingClientRect();
-   const x=e.clientX-desktopRect.left, y=e.clientY-desktopRect.top;
-   const candidates=[...d.querySelectorAll('.folder-zone')].filter(el=>el.dataset.folder!==folderId);
-   let insertAt=ids.length-1;
-   for(let i=0;i<candidates.length;i++){const r=candidates[i].getBoundingClientRect();if(y<r.top-desktopRect.top+r.height/2||(Math.abs(y-(r.top-desktopRect.top+r.height/2))<r.height/2&&x<r.left-desktopRect.left+r.width/2)){insertAt=i;break}}
-   ids.splice(from,1);insertAt=Math.max(0,Math.min(ids.length,insertAt));ids.splice(insertAt,0,folderId);
-   localStorage.setItem('md_folder_order',JSON.stringify(ids));render();return;
+   if(e.target.closest('.folder-zone'))return;
+   const rect=d.getBoundingClientRect();
+   const x=e.clientX-rect.left,y=e.clientY-rect.top;
+   const candidates=[...d.querySelectorAll(':scope > .folder-zone')].filter(el=>el.dataset.folder!==folderId);
+   let insertAt=candidates.length;
+   for(let i=0;i<candidates.length;i++){
+    const r=candidates[i].getBoundingClientRect();
+    if(y<r.top-rect.top+r.height/2||(Math.abs(y-(r.top-rect.top+r.height/2))<r.height/2&&x<r.left-rect.left+r.width/2)){insertAt=i;break}
+   }
+   ids.splice(from,1);
+   ids.splice(Math.max(0,Math.min(ids.length,insertAt)),0,folderId);
+   localStorage.setItem('md_folder_order',JSON.stringify(ids));
+   render();return;
   }
-  const id=e.dataTransfer.getData('application/x-matthew-app')||e.dataTransfer.getData('text/plain');if(!id)return;
-  const target=e.target.closest('.tile');
+  const id=e.dataTransfer.getData('application/x-matthew-app')||e.dataTransfer.getData('text/plain');
+  if(!id)return;
+  e.preventDefault();
   const dragged=window.__draggedApp;
-  if(dragged&&target&&target!==dragged){
-   const r=target.getBoundingClientRect();
-   d.insertBefore(dragged,e.clientX<r.left+r.width/2?target:target.nextSibling);
-  }else if(dragged&&dragged.parentElement!==d){d.appendChild(dragged)}
+  const target=e.target.closest('.tile');
+  if(dragged){
+   if(target&&target!==dragged&&target.parentElement===d){
+    const rect=target.getBoundingClientRect();
+    d.insertBefore(dragged,e.clientX<rect.left+rect.width/2?target:target.nextSibling);
+   }else if(dragged.parentElement!==d){
+    d.appendChild(dragged);
+   }
+  }
   const finalOrder=[...d.querySelectorAll(':scope > .tile')].map(el=>el.dataset.id).filter(Boolean);
   const oldOrder=JSON.parse(localStorage.getItem('md_order')||'[]');
   localStorage.setItem('md_order',JSON.stringify([...finalOrder,...oldOrder.filter(x=>!finalOrder.includes(x))]));
-  saveFolders(getFolders().map(f=>({...f,appIds:(f.appIds||[]).filter(x=>x!==id)})));render();
- });
+  saveFolders(getFolders().map(f=>({...f,appIds:(f.appIds||[]).filter(x=>x!==id)})));
+  document.querySelectorAll('.drop-before,.drop-after').forEach(n=>n.classList.remove('drop-before','drop-after'));
+  render();
+ };
 }
 
 function openProject(p){if(p.url)window.open(p.url,'_blank','noopener');else alert('Для проекта не указан url в project.json')}
