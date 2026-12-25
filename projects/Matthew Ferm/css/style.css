@@ -79,3 +79,15 @@ main{display:grid;grid-template-columns:270px minmax(0,1fr);grid-template-areas:
 .coin-icon{position:absolute;right:22px;top:50%;width:42px;height:42px;transform:translateY(-50%);filter:none}
 .coin-icon svg{display:block;width:100%;height:100%}
 @media(max-width:760px){.money-card{min-height:94px}.coin-icon{width:38px;height:38px;right:17px}}
+
+
+/* v0.0.9 — larger beds and continuous crop growth */
+.beds{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:13px}
+.bed{height:196px;padding:12px;gap:8px;border-radius:16px}
+.empty-bed,.add-bed-card{height:196px;min-height:196px}
+.planted-slot{height:112px;min-height:112px;border-radius:12px}
+.crop-emoji{font-size:48px;transform:scale(var(--growth,.55));transform-origin:center bottom;transition:transform .35s cubic-bezier(.2,.75,.25,1);animation:sprout .55s cubic-bezier(.2,.75,.25,1) both}
+.planted-slot:has(.crop-emoji){background:radial-gradient(ellipse at 50% 100%,#78964a55,transparent 65%),linear-gradient(145deg,#30452b,#1d2d1e)}
+@keyframes sprout{0%{transform:translateY(15px) scale(.2);opacity:0}65%{transform:translateY(-3px) scale(1.06);opacity:1}100%{transform:translateY(0) scale(var(--growth,.55));opacity:1}}
+@media(max-width:760px){.beds{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.bed,.empty-bed,.add-bed-card{height:174px;min-height:174px}.planted-slot{height:98px;min-height:98px}.crop-emoji{font-size:44px}}
+@media(prefers-reduced-motion:reduce){.crop-emoji{animation:none;transition:none}}
