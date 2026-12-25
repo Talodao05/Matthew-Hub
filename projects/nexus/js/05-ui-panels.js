@@ -1,3 +1,5 @@
+"use strict";
+
 /* ---------- Variable popover (formula-aware, with div0 detection) ---------- */
 class VariablePopover {
   constructor(app) {
