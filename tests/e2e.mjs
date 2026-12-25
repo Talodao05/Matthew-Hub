@@ -118,7 +118,7 @@ try {
   nexus.on('pageerror', error => nexusErrors.push(error.message));
   await nexus.goto('http://127.0.0.1:4173/projects/nexus/', { waitUntil: 'networkidle' });
   await nexus.waitForSelector('.rail-version');
-  assert.equal(await nexus.locator('.rail-version').innerText(), 'v3.5');
+  assert.equal(await nexus.locator('.rail-version').innerText(), 'v3.6');
   console.log('PASS NEXUS: IndexedDB cloud bootstrap and app initialization');
 
   const music = await browser.newPage();
