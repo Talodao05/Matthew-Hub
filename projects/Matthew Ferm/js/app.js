@@ -11,17 +11,25 @@ function notify(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('show'), 2300);
 }
-function refresh() { render(handlePlant, handleCollect, handleBuyBed); }
-function handlePlant(index, cropId = 'potato') {
+function refresh() { render(handlePlant, handleCollect, handleBuyBed, handleBuySeed); }
+function handlePlant(index, cropId) {
   const crop = CROPS[cropId];
   if (!crop) return;
-  if (index === undefined || index === null) index = state.beds.findIndex(bed => !bed.cropId);
-  if (index < 0) return notify('Нет свободных грядок. Купи ещё одну!');
+  if (index < 0 || index >= state.beds.length) return;
   if (state.beds[index]?.cropId) return notify('Эта грядка уже занята.');
-  if (state.money < crop.seedPrice) return notify('Не хватает монет на семена.');
+  if (!(state.inventory[cropId] > 0)) return notify('В инвентаре нет этих семян.');
   if (!plantCrop(index, cropId)) return;
   refresh();
   notify(crop.name + ' посажена!');
+}
+function handleBuySeed(cropId) {
+  const crop = CROPS[cropId];
+  if (!crop || state.money < crop.seedPrice) return notify('Не хватает монет на семена.');
+  state.money -= crop.seedPrice;
+  state.inventory[cropId] = (state.inventory[cropId] || 0) + 1;
+  persist();
+  refresh();
+  notify('Куплено: ' + crop.name + ' ×1');
 }
 function handleCollect(index) {
   const earned = collectCrop(index);
