@@ -6,16 +6,16 @@ import { render, updateGrowth } from './ui.js';
 let toastTimer;
 function notify(message) {
   const toast = document.querySelector('#toast');
+  if (!toast) return;
   toast.textContent = message;
   toast.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('show'), 2300);
 }
-function refresh() { render(handlePlant, handleCollect, handleBuyBed, handleBuySeed); }
+function refresh() { render(); }
 function handlePlant(index, cropId) {
   const crop = CROPS[cropId];
-  if (!crop) return;
-  if (index < 0 || index >= state.beds.length) return;
+  if (!crop || index < 0 || index >= state.beds.length) return;
   if (state.beds[index]?.cropId) return notify('Эта грядка уже занята.');
   if (!(state.inventory[cropId] > 0)) return notify('В инвентаре нет этих семян.');
   if (!plantCrop(index, cropId)) return;
@@ -42,7 +42,9 @@ function handleBuyBed() {
   refresh();
   notify('Новая грядка куплена!');
 }
-window.addEventListener('farm-message', event => notify(event.detail));
 window.addEventListener('farm-plant-drop', event => handlePlant(event.detail.index, event.detail.cropId));
+window.addEventListener('farm-buy-seed', event => handleBuySeed(event.detail));
+window.addEventListener('farm-collect', event => handleCollect(event.detail));
+window.addEventListener('farm-buy-bed', handleBuyBed);
 refresh();
-setInterval(updateGrowth, 150);
+setInterval(updateGrowth, 250);
