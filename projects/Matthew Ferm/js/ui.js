@@ -58,7 +58,7 @@ function plantAt(bed, cropId) {
   }));
 }
 
-$('#seed-section')?.addEventListener('click', event => {
+$('.seed-section')?.addEventListener('click', event => {
   const tab = event.target.closest('[data-panel]');
   if (tab) {
     activePanel = tab.dataset.panel;
