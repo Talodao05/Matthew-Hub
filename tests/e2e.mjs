@@ -65,7 +65,7 @@ try {
   console.log('PASS Matthew Desktop: folder reorder, move app into folder, extract app');
 
   const farm = await browser.newPage();
-  await farm.route('https://esm.sh/**', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: 'const session={user:{id:"browser-test-user",email:"browser-test@example.com"}};const chain={select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:null}),upsert:async()=>({error:null})};const client={auth:{getSession:async()=>({data:{session},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},from:()=>Object.create(chain)};export function createClient(){return client;}' }));
+  await farm.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: 'const session={user:{id:"browser-test-user",email:"browser-test@example.com"}};const chain={select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:null}),upsert:async()=>({error:null})};const client={auth:{getSession:async()=>({data:{session},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},from:()=>Object.create(chain)};export function createClient(){return client;}' }));
   const farmErrors = [];
   farm.on('pageerror', error => farmErrors.push(error.message));
   await farm.addInitScript(() => {
@@ -97,7 +97,7 @@ try {
   console.log('PASS Matthew Ferm: five starting beds, shop, purchase, inventory, planting, save/reload, harvest');
 
   const recovery = await browser.newPage();
-  await recovery.route('https://esm.sh/**', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: 'const session={user:{id:"browser-test-user",email:"browser-test@example.com"}};const chain={select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:null}),upsert:async()=>({error:null})};const client={auth:{getSession:async()=>({data:{session},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},from:()=>Object.create(chain)};export function createClient(){return client;}' }));
+  await recovery.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: 'const session={user:{id:"browser-test-user",email:"browser-test@example.com"}};const chain={select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:null}),upsert:async()=>({error:null})};const client={auth:{getSession:async()=>({data:{session},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},from:()=>Object.create(chain)};export function createClient(){return client;}' }));
   await recovery.addInitScript(() => {
     localStorage.setItem('matthew-ferm-save-v1', JSON.stringify({ beds: [] }));
     localStorage.setItem('matthew-ferm-save-backup-v1', JSON.stringify({
@@ -113,7 +113,7 @@ try {
   console.log('PASS Matthew Ferm: restore valid backup when primary save is empty');
 
   const nexus = await browser.newPage();
-  await nexus.route('https://esm.sh/**', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: 'const session={user:{id:"browser-test-user",email:"browser-test@example.com"}};const chain={select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:null}),upsert:async()=>({error:null})};const client={auth:{getSession:async()=>({data:{session},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},from:()=>Object.create(chain)};export function createClient(){return client;}' }));
+  await nexus.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: 'const session={user:{id:"browser-test-user",email:"browser-test@example.com"}};const chain={select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:null}),upsert:async()=>({error:null})};const client={auth:{getSession:async()=>({data:{session},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},from:()=>Object.create(chain)};export function createClient(){return client;}' }));
   const nexusErrors = [];
   nexus.on('pageerror', error => nexusErrors.push(error.message));
   await nexus.goto('http://127.0.0.1:4173/projects/nexus/', { waitUntil: 'networkidle' });
@@ -122,7 +122,7 @@ try {
   console.log('PASS NEXUS: IndexedDB cloud bootstrap and app initialization');
 
   const music = await browser.newPage();
-  await music.route('https://esm.sh/**', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: 'const session={user:{id:"browser-test-user",email:"browser-test@example.com"}};const chain={select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:null}),upsert:async()=>({error:null})};const client={auth:{getSession:async()=>({data:{session},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},from:()=>Object.create(chain)};export function createClient(){return client;}' }));
+  await music.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: 'const session={user:{id:"browser-test-user",email:"browser-test@example.com"}};const chain={select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:null}),upsert:async()=>({error:null})};const client={auth:{getSession:async()=>({data:{session},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},from:()=>Object.create(chain)};export function createClient(){return client;}' }));
   const musicErrors = [];
   music.on('pageerror', error => musicErrors.push(error.message));
   await music.goto('http://127.0.0.1:4173/projects/Matthew%20Music/', { waitUntil: 'networkidle' });
