@@ -48,8 +48,11 @@ try {
   const farmErrors = [];
   farm.on('pageerror', error => farmErrors.push(error.message));
   await farm.addInitScript(() => {
-    localStorage.removeItem('matthew-ferm-save-v1');
-    localStorage.removeItem('matthew-ferm-save-backup-v1');
+    if (!sessionStorage.getItem('farm-test-initialized')) {
+      localStorage.removeItem('matthew-ferm-save-v1');
+      localStorage.removeItem('matthew-ferm-save-backup-v1');
+      sessionStorage.setItem('farm-test-initialized', '1');
+    }
   });
   await farm.goto('http://127.0.0.1:4173/projects/Matthew%20Ferm/', { waitUntil: 'networkidle' });
   await farm.waitForSelector('#seed-list .seed-card');
