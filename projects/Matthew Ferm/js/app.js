@@ -1,7 +1,7 @@
 import { CROPS } from './config.js';
 import { state, persist, addBed } from './state.js';
 import { plantCrop, collectCrop } from './crops.js';
-import { render } from './ui.js';
+import { render, updateGrowth } from './ui.js';
 
 let toastTimer;
 function notify(message) {
@@ -19,7 +19,7 @@ function handlePlant(index, cropId = 'potato') {
   if (index < 0) return notify('Нет свободных грядок. Купи ещё одну!');
   if (state.beds[index]?.cropId) return notify('Эта грядка уже занята.');
   if (state.money < crop.seedPrice) return notify('Не хватает монет на семена.');
-  plantCrop(index, cropId);
+  if (!plantCrop(index, cropId)) return;
   refresh();
   notify(crop.name + ' посажена!');
 }
@@ -36,4 +36,4 @@ function handleBuyBed() {
 }
 window.addEventListener('farm-message', event => notify(event.detail));
 refresh();
-setInterval(refresh, 250);
+setInterval(updateGrowth, 150);
