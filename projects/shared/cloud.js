@@ -53,7 +53,19 @@ function mountDialog(){
  return {back};
 }
 
-export async function connectCloud({appId,storageKeys,onStatus=()=>{}}){
+export async function uploadCloudFile(userId,appId,fileId,blob,contentType='application/octet-stream'){
+ const path=String(userId)+'/'+String(appId)+'/'+String(fileId).replace(/[^a-zA-Z0-9_-]/g,'_');
+ const {error}=await client.storage.from('matthew-cloud').upload(path,blob,{upsert:true,contentType,cacheControl:'3600'});
+ if(error)throw error;
+ return path;
+}
+export async function downloadCloudFile(path){
+ const {data,error}=await client.storage.from('matthew-cloud').download(path);
+ if(error)throw error;
+ return data;
+}
+
+export async function connectCloud({appId,storageKeys,onStatus=()=>{},exportExtra=null,importExtra=null,extraEventName=null}){
  const {back}=mountDialog();
  const msg=document.querySelector('#mcloud-msg');
  const email=document.querySelector('#mcloud-email');
@@ -71,7 +83,12 @@ export async function connectCloud({appId,storageKeys,onStatus=()=>{}}){
   if(!user||!pending)return;
   pending=false;
   const stamp=new Date().toISOString();
-  const {error}=await client.from('app_sync').upsert({user_id:user.id,app_id:appId,data:{schema:1,keys:readLocal()},updated_at:stamp},{onConflict:'user_id,app_id'});
+  let extra;
+  try{if(exportExtra)extra=await exportExtra(user);}
+  catch(error){pending=true;onStatus('Ошибка подготовки данных для облака');console.error(error);return}
+  const payload={schema:2,keys:readLocal()};
+  if(extra!==undefined)payload.extra=extra;
+  const {error}=await client.from('app_sync').upsert({user_id:user.id,app_id:appId,data:payload,updated_at:stamp},{onConflict:'user_id,app_id'});
   if(error){pending=true;onStatus('Ошибка облачного сохранения');console.error(error);return}
   updatedAt=Date.parse(stamp)||Date.now();onStatus('Облако синхронизировано');
  }
@@ -90,10 +107,20 @@ export async function connectCloud({appId,storageKeys,onStatus=()=>{}}){
   Storage.prototype.__mcloudWrapped=true;
  }
  window.addEventListener('mcloud-local-change',schedule);
+ if(extraEventName)window.addEventListener(extraEventName,schedule);
+ async function applyRow(row){
+  writeLocal(row.data?.keys||{});
+  if(importExtra&&row.data&&Object.prototype.hasOwnProperty.call(row.data,'extra')){
+   applying=true;
+   try{await importExtra(row.data.extra,user);}
+   finally{applying=false}
+  }else if(exportExtra){schedule()}
+  updatedAt=Date.parse(row.updated_at)||0;
+ }
  async function load(){
   const {data:row,error}=await client.from('app_sync').select('data,updated_at').eq('user_id',user.id).eq('app_id',appId).maybeSingle();
   if(error)throw error;
-  if(row){writeLocal(row.data?.keys||{});updatedAt=Date.parse(row.updated_at)||0;onStatus('Облако загружено');}
+  if(row){await applyRow(row);onStatus('Облако загружено');}
   else{pending=true;await save();onStatus('Создана первая облачная копия');}
  }
  async function acceptSession(session){
@@ -121,7 +148,7 @@ export async function connectCloud({appId,storageKeys,onStatus=()=>{}}){
    const {data:row,error}=await client.from('app_sync').select('data,updated_at').eq('user_id',user.id).eq('app_id',appId).maybeSingle();
    if(error||!row)return;
    const remote=Date.parse(row.updated_at)||0;
-   if(remote>updatedAt){writeLocal(row.data?.keys||{});updatedAt=remote;onStatus('Получены изменения с другого устройства');window.location.reload();}
+   if(remote>updatedAt){await applyRow(row);onStatus('Получены изменения с другого устройства');window.location.reload();}
   },30000);
  }
  return {user,signOut:()=>client.auth.signOut(),ready};
