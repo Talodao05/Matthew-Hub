@@ -1,48 +1,62 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090a10"><title>Matthew Clicker</title>
-<style>
-:root{color-scheme:dark;--bg:#090a10;--panel:#12141e;--line:#262a3b;--text:#f3f4ff;--muted:#858ba5;--accent:#a78bfa;--cyan:#67e8f9;--green:#a3e635}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#29204b 0,transparent 48%),var(--bg);color:var(--text);font:15px/1.45 Inter,system-ui,-apple-system,sans-serif}.wrap{width:min(920px,100%);margin:auto;padding:22px 18px 42px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}.brand{font-size:12px;letter-spacing:.2em;font-weight:900;color:var(--muted)}.tag{font-size:11px;border:1px solid var(--line);padding:6px 10px;border-radius:99px;color:var(--muted)}h1{font-size:clamp(30px,7vw,48px);letter-spacing:-.06em;margin:0}.sub{color:var(--muted);margin:5px 0 24px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat,.panel{background:linear-gradient(145deg,#171a28,#10121b);border:1px solid var(--line);border-radius:18px}.stat{padding:14px}.stat small{display:block;color:var(--muted);font-size:11px}.stat b{display:block;font-size:clamp(19px,4vw,27px);margin-top:3px;letter-spacing:-.04em}.main{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.clickzone{min-height:360px;display:grid;place-items:center;position:relative;overflow:hidden}.clickzone:before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:#8b5cf622;filter:blur(25px)}.coin{position:relative;width:min(230px,62vw);aspect-ratio:1;border-radius:50%;border:1px solid #d8b4fe88;background:radial-gradient(circle at 35% 28%,#f5d0fe,#a78bfa 27%,#6d28d9 62%,#25104d 100%);box-shadow:0 0 30px #8b5cf655,inset 0 4px 18px #fff8,inset 0 -16px 28px #210d4e;display:grid;place-items:center;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .08s}.coin:active{transform:scale(.94)}.coin span{font-size:58px;font-weight:1000;color:#32145f;text-shadow:0 2px 0 #fff8;letter-spacing:-.1em}.hint{position:absolute;bottom:20px;color:var(--muted);font-size:12px}.shop{padding:18px}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.sectionhead h2{font-size:17px;margin:0}.sectionhead small{color:var(--muted)}.upgrade{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.uicon{width:40px;height:40px;border-radius:12px;background:#a78bfa1c;display:grid;place-items:center;font-size:20px;flex:none}.uinfo{min-width:0;flex:1}.uinfo b{display:block;font-size:13px}.uinfo small{color:var(--muted);font-size:11px}.buy{border:1px solid #7660b6;background:#6d4bc0;color:white;border-radius:11px;padding:9px 11px;font-weight:800;font-size:12px;min-width:84px}.buy:disabled{opacity:.35;filter:grayscale(1)}.bottom{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.panelpad{padding:17px}.progress{height:8px;border-radius:9px;background:#25283a;overflow:hidden;margin:10px 0}.bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--cyan));transition:width .2s}.achievement{color:var(--muted);font-size:12px}.reset{border:1px solid var(--line);background:transparent;color:var(--muted);padding:9px 12px;border-radius:10px;font-size:11px}.float{position:absolute;pointer-events:none;font-weight:900;color:#fff;font-size:23px;text-shadow:0 2px 12px #a78bfa;animation:rise .7s ease-out forwards}@keyframes rise{to{transform:translateY(-75px);opacity:0}}@media(max-width:650px){.wrap{padding:17px 13px 30px}.main{grid-template-columns:1fr}.clickzone{min-height:300px}.bottom{grid-template-columns:1fr}.stats{gap:7px}.stat{padding:11px}.shop{padding:15px}} 
-</style></head>
-<body><div class="wrap">
-<header class="top"><div class="brand">MATTHEW / LABS</div><div class="tag">BETA · v0.1</div></header>
-<h1>Matthew Clicker<span style="color:var(--accent)">.</span></h1><p class="sub">Кликай, прокачивайся, становись богаче.</p>
-<section class="stats">
-<div class="stat"><small>ТВОИ МОНЕТЫ</small><b id="coins">0</b></div>
-<div class="stat"><small>ЗА КЛИК</small><b id="power">+1</b></div>
-<div class="stat"><small>В СЕКУНДУ</small><b id="cps">0</b></div>
-</section>
-<main class="main">
-<section class="panel clickzone" id="zone"><button class="coin" id="coin" aria-label="Кликнуть"><span>M</span></button><div class="hint">НАЖИМАЙ НА МОНЕТУ</div></section>
-<section class="panel shop"><div class="sectionhead"><h2>Магазин апгрейдов</h2><small>BUY / UPGRADE</small></div>
-<div class="upgrade"><div class="uicon">👆</div><div class="uinfo"><b>Сильный палец</b><small>+1 монета за клик · ур. <span id="fingerLvl">0</span></small></div><button class="buy" id="fingerBuy">15 🪙</button></div>
-<div class="upgrade"><div class="uicon">🤖</div><div class="uinfo"><b>Автокликер</b><small>+1 монета в секунду · ур. <span id="autoLvl">0</span></small></div><button class="buy" id="autoBuy">50 🪙</button></div>
-<div class="upgrade"><div class="uicon">⚡</div><div class="uinfo"><b>Перегрузка</b><small>+5 монет за клик · ур. <span id="boostLvl">0</span></small></div><button class="buy" id="boostBuy">250 🪙</button></div>
-</section></main>
-<section class="bottom">
-<div class="panel panelpad"><div class="sectionhead"><h2>Следующая цель</h2><small id="goalText">100 монет</small></div><div class="progress"><div class="bar" id="goalBar"></div></div><div class="achievement" id="goalHint">Заработай первые 100 монет.</div></div>
-<div class="panel panelpad"><div class="sectionhead"><h2>Статистика</h2><button class="reset" id="reset">СБРОСИТЬ</button></div><div class="achievement">Всего заработано: <b id="total">0</b> 🪙<br>Всего кликов: <b id="clicks">0</b><br>Апгрейдов куплено: <b id="upgrades">0</b></div></div>
-</section></div>
-<script>
-const $=id=>document.getElementById(id);
-let s={coins:0,total:0,clicks:0,finger:0,auto:0,boost:0};
-const cost={finger:()=>Math.floor(15*Math.pow(1.55,s.finger)),auto:()=>Math.floor(50*Math.pow(1.65,s.auto)),boost:()=>Math.floor(250*Math.pow(2.1,s.boost))};
-const power=()=>1+s.finger+s.boost*5,cps=()=>s.auto;
-function fmt(n){return Math.floor(n).toLocaleString('ru-RU')}
-function save(){try{localStorage.setItem('matthew-clicker-save',JSON.stringify(s))}catch(e){}}
-function render(){
-$('coins').textContent=fmt(s.coins);$('power').textContent='+'+power();$('cps').textContent=fmt(cps());
-for(const k of ['finger','auto','boost']){$(k+'Lvl').textContent=s[k];$(k+'Buy').textContent=fmt(cost[k]())+' 🪙';$(k+'Buy').disabled=s.coins<cost[k]()}
-$('total').textContent=fmt(s.total);$('clicks').textContent=fmt(s.clicks);$('upgrades').textContent=s.finger+s.auto+s.boost;
-const goal=100,progress=Math.min(100,s.total/goal*100);$('goalBar').style.width=progress+'%';$('goalText').textContent=fmt(Math.max(0,goal-s.total))+' до цели';$('goalHint').textContent=s.total>=goal?'Первая сотня! Дальше — больше.':'Заработай первые 100 монет.';
-}
-function add(n){s.coins+=n;s.total+=n;render();save()}
-$('coin').addEventListener('click',e=>{s.clicks++;add(power());const f=document.createElement('div');f.className='float';f.textContent='+'+power();const r=$('zone').getBoundingClientRect();f.style.left=(e.clientX-r.left)+'px';f.style.top=(e.clientY-r.top)+'px';$('zone').append(f);setTimeout(()=>f.remove(),750)});
-for(const k of ['finger','auto','boost'])$(k+'Buy').addEventListener('click',()=>{const c=cost[k]();if(s.coins<c)return;s.coins-=c;s[k]++;render();save()});
-$('reset').addEventListener('click',()=>{if(confirm('Точно сбросить весь прогресс?')){s={coins:0,total:0,clicks:0,finger:0,auto:0,boost:0};save();render()}});
-try{const old=JSON.parse(localStorage.getItem('matthew-clicker-save'));if(old&&typeof old==='object')s={...s,...old}}catch(e){}
-render();setInterval(()=>{if(s.auto){s.coins+=s.auto;s.total+=s.auto;render();save()}},1000);
-</script></body></html>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090a10">
+  <title>Matthew Clicker</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top"><div class="brand">MATTHEW / LABS</div><div class="tag">BETA · v0.2</div></header>
+    <div class="page-title">
+      <div><h1>Matthew Clicker<span>.</span></h1><p>Кликай, прокачивайся, становись богаче.</p></div>
+      <div class="wallet"><small>ТВОИ МОНЕТЫ</small><b id="coins">0</b><span>🪙</span></div>
+    </div>
+    <nav class="tabs" aria-label="Разделы игры">
+      <button class="tab active" data-tab="game">🎮 Игра</button>
+      <button class="tab" data-tab="stats">📊 Статистика</button>
+      <button class="tab" data-tab="achievements">🏆 Достижения <span class="tab-count" id="achievementCount">0/0</span></button>
+    </nav>
+    <main>
+      <section class="tab-page active" id="page-game">
+        <div class="quick-stats">
+          <div class="stat"><small>ЗА КЛИК</small><b id="power">+1</b></div>
+          <div class="stat"><small>В СЕКУНДУ</small><b id="cps">0</b></div>
+          <div class="stat"><small>КЛИКОВ</small><b id="clicksMini">0</b></div>
+        </div>
+        <div class="game-layout">
+          <section class="panel clickzone" id="zone"><button class="coin" id="coin" aria-label="Получить монеты"><span>M</span></button><div class="hint">НАЖИМАЙ НА МОНЕТУ</div></section>
+          <section class="panel shop">
+            <div class="sectionhead"><div><h2>Магазин апгрейдов</h2><p>Становись сильнее с каждым улучшением.</p></div><small>UPGRADES</small></div>
+            <div class="upgrade"><div class="uicon">👆</div><div class="uinfo"><b>Сильный палец</b><small>+1 монета за клик · ур. <span id="fingerLvl">0</span></small></div><button class="buy" id="fingerBuy">15 🪙</button></div>
+            <div class="upgrade"><div class="uicon">🤖</div><div class="uinfo"><b>Автокликер</b><small>+1 монета в секунду · ур. <span id="autoLvl">0</span></small></div><button class="buy" id="autoBuy">50 🪙</button></div>
+            <div class="upgrade"><div class="uicon">⚡</div><div class="uinfo"><b>Перегрузка</b><small>+5 монет за клик · ур. <span id="boostLvl">0</span></small></div><button class="buy" id="boostBuy">250 🪙</button></div>
+          </section>
+        </div>
+        <section class="panel goal-panel"><div class="sectionhead"><div><h2>Следующая цель</h2><p id="goalHint">Заработай первые 100 монет.</p></div><b id="goalText">100 🪙</b></div><div class="progress"><div class="bar" id="goalBar"></div></div></section>
+      </section>
+      <section class="tab-page" id="page-stats" hidden>
+        <div class="section-intro"><div><h2>Статистика</h2><p>Вся история твоего маленького состояния.</p></div><span class="intro-icon">📊</span></div>
+        <div class="stats-grid">
+          <article class="panel stat-card"><small>ВСЕГО ЗАРАБОТАНО</small><b id="total">0</b><span>🪙 монет</span></article>
+          <article class="panel stat-card"><small>ТЕКУЩИЙ БАЛАНС</small><b id="balance">0</b><span>🪙 монет</span></article>
+          <article class="panel stat-card"><small>ВСЕГО КЛИКОВ</small><b id="clicks">0</b><span>нажатий</span></article>
+          <article class="panel stat-card"><small>АПГРЕЙДОВ КУПЛЕНО</small><b id="upgrades">0</b><span>улучшений</span></article>
+          <article class="panel stat-card"><small>СИЛА КЛИКА</small><b id="statPower">+1</b><span>монет за нажатие</span></article>
+          <article class="panel stat-card"><small>АВТОДОХОД</small><b id="statCps">0</b><span>монет в секунду</span></article>
+        </div>
+        <div class="panel reset-panel"><div><b>Начать с нуля?</b><p>Весь прогресс и достижения будут сброшены.</p></div><button class="reset" id="reset">СБРОСИТЬ ПРОГРЕСС</button></div>
+      </section>
+      <section class="tab-page" id="page-achievements" hidden>
+        <div class="section-intro"><div><h2>Достижения</h2><p>Выполняй условия и собирай награды славы.</p></div><span class="intro-icon">🏆</span></div>
+        <div class="achievement-summary panel"><div><b id="achievementProgress">0 / 0</b><small>открыто достижений</small></div><div class="progress"><div class="bar" id="achievementBar"></div></div></div>
+        <div class="achievement-list" id="achievementList"></div>
+      </section>
+    </main>
+    <footer>MATTHEW CLICKER <span>Сохраняется автоматически в этом браузере</span></footer>
+  </div>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
