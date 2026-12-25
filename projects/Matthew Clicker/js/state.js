@@ -3,21 +3,8 @@ const SAVE_KEY = "matthew-clicker-save";
 export const state = {
   coins: 0,
   total: 0,
-  clicks: 0,
-  finger: 0,
-  auto: 0,
-  boost: 0
+  clicks: 0
 };
-
-export const costs = {
-  finger: () => Math.floor(15 * Math.pow(1.55, state.finger)),
-  auto: () => Math.floor(50 * Math.pow(1.65, state.auto)),
-  boost: () => Math.floor(250 * Math.pow(2.1, state.boost))
-};
-
-export const clickPower = () => 1 + state.finger + state.boost * 5;
-export const coinsPerSecond = () => state.auto;
-export const upgradeCount = () => state.finger + state.auto + state.boost;
 
 export function format(value) {
   return Math.floor(value).toLocaleString("ru-RU");
