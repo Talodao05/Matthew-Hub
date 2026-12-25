@@ -36,6 +36,19 @@ label{display:block;font-size:12px;color:#bbb;margin:12px 0 6px}input{width:100%
 .tile span{display:flex;width:100%;height:30px;align-items:flex-start;justify-content:center;margin:0;padding:0;font-size:11px;line-height:1.2;text-align:center;overflow-wrap:anywhere}
 @media(max-width:600px){.desktop{grid-template-columns:repeat(auto-fill,76px);grid-auto-rows:100px;gap:8px 8px;padding:16px}.tile{width:76px;height:96px;min-width:76px;grid-template-rows:47px 30px;gap:7px}.ico{width:47px;height:47px;min-width:47px;min-height:47px}.ico svg{width:32px;height:32px}}
 
+
+/* Desktop folders: visible drop-zones with launchable app tiles */
+.folder-zone{grid-column:span 2;grid-row:span 2;min-width:190px;min-height:205px;padding:10px;border:1px solid #ffffff24;border-radius:16px;background:linear-gradient(145deg,#202027bb,#101014bb);display:flex;flex-direction:column;gap:8px;transition:.15s}
+.folder-zone.drag-over{border-color:#a6d879;background:#34452e99;box-shadow:0 0 24px #a6d87922}
+.folder-head{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:750;color:#eee}
+.folder-symbol{font-size:20px}.folder-apps{display:grid;grid-template-columns:repeat(auto-fill,68px);gap:5px;align-content:start}
+.folder-apps .tile{width:68px;height:80px;min-width:68px;grid-template-rows:43px 25px;gap:4px;padding:2px}
+.folder-apps .ico{width:43px;height:43px;min-width:43px;min-height:43px;border-radius:12px}
+.folder-apps .ico svg{width:29px;height:29px}
+.folder-apps .tile span{height:25px;font-size:9px}
+.folder-empty{font-size:10px;color:#85858e;padding:8px 2px}
+.dock .folder-create{font-size:18px;background:#3c4935}
+.tile.dragging{opacity:.35}
 </style>
 </head>
 <body>
@@ -44,7 +57,7 @@ label{display:block;font-size:12px;color:#bbb;margin:12px 0 6px}input{width:100%
 <main class="desktop" id="desktop"></main>
 <div class="status" id="status" role="status" aria-live="polite">Открой настройки и укажи GitHub-репозиторий</div>
 <div class="dockwrap"><nav class="dock">
-<button title="Синхронизировать" id="syncBtn">↻</button><button title="GitHub" id="githubBtn">⌘</button>
+<button title="Синхронизировать" id="syncBtn">↻</button><button title="Создать папку" class="folder-create" id="createFolderBtn">▣</button><button title="GitHub" id="githubBtn">⌘</button>
 </nav></div>
 <div class="menu" id="menu"><button id="openMenu">Открыть</button><button id="visitMenu">Открыть сайт проекта</button><button id="removeMenu">Скрыть с рабочего стола</button></div>
 
@@ -66,24 +79,44 @@ function iconForProject(p){const id=String(p.id||'').toLowerCase();const type=St
 function setStatus(t){$('status').textContent=t}
 function updateClock(){ $('clock').textContent=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); }
 updateClock();setInterval(updateClock,15000);
+function getFolders(){try{return JSON.parse(localStorage.getItem('md_folders')||'[]')}catch{return []}}
+function saveFolders(items){localStorage.setItem('md_folders',JSON.stringify(items))}
 function render(){
  const d=$('desktop');d.innerHTML='';
  const hidden=JSON.parse(localStorage.getItem('md_hidden')||'[]');
+ const folders=getFolders();
  const visible=projects.filter(p=>!hidden.includes(p.id));
- if(!visible.length){d.innerHTML='<div class="empty"><b>Рабочий стол пока пуст.</b><br>В GitHub-репозитории открой папку <code>projects</code>. Каждый проект должен лежать в отдельной папке и содержать <code>index.html</code>. Проверь настройки через ⚙ и нажми ↻.</div>';return}
- visible.forEach(p=>{
-  const el=document.createElement('div');el.className='tile';el.draggable=true;el.dataset.id=p.id;el.setAttribute('role','link');el.tabIndex=0;el.setAttribute('aria-label','Открыть '+p.name);
+ const assigned=new Set(folders.flatMap(f=>f.appIds||[]));
+ const loose=visible.filter(p=>!assigned.has(p.id));
+ if(!visible.length&&!folders.length){d.innerHTML='<div class="empty"><b>Рабочий стол пока пуст.</b></div>';return}
+ function makeAppTile(p){
+  const el=document.createElement('div');el.className='tile';el.draggable=true;el.dataset.id=p.id;el.setAttribute('role','link');el.tabIndex=0;el.setAttribute('aria-label','Запустить '+p.name);
   el.innerHTML=`<div class="ico" aria-hidden="true">${iconForProject(p)}</div><span></span>`;el.querySelector('span').textContent=p.name;
-  el.addEventListener('dblclick',()=>openProject(p));
-  el.addEventListener('click',()=>{if(matchMedia('(pointer: coarse)').matches)openProject(p)});
+  el.addEventListener('click',()=>openProject(p));
   el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openProject(p)}});
+  el.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',p.id);el.classList.add('dragging')});
+  el.addEventListener('dragend',()=>el.classList.remove('dragging'));
   el.addEventListener('contextmenu',e=>{e.preventDefault();selected=p;$('menu').style.display='block';$('menu').style.left=Math.min(e.clientX,innerWidth-205)+'px';$('menu').style.top=Math.min(e.clientY,innerHeight-150)+'px'});
-  el.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',p.id));
-  el.addEventListener('dragover',e=>e.preventDefault());
-  el.addEventListener('drop',e=>{e.preventDefault();const from=e.dataTransfer.getData('text/plain');if(from===p.id)return;const a=visible.findIndex(x=>x.id===from),b=visible.findIndex(x=>x.id===p.id);if(a<0||b<0)return;const moved=visible.splice(a,1)[0];visible.splice(b,0,moved);localStorage.setItem('md_order',JSON.stringify(visible.map(x=>x.id)));render()});
-  d.appendChild(el);
+  return el;
+ }
+ folders.forEach(folder=>{
+  const zone=document.createElement('section');zone.className='folder-zone';zone.dataset.folder=folder.id;
+  zone.innerHTML=`<div class="folder-head"><span class="folder-symbol">📁</span><span></span></div><div class="folder-apps"></div><div class="folder-empty">Перетащи приложения сюда</div>`;
+  zone.querySelector('.folder-head span:last-child').textContent=folder.name;
+  const apps=visible.filter(p=>(folder.appIds||[]).includes(p.id));
+  const grid=zone.querySelector('.folder-apps');apps.forEach(p=>grid.appendChild(makeAppTile(p)));
+  zone.querySelector('.folder-empty').style.display=apps.length?'none':'block';
+  zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag-over')});
+  zone.addEventListener('dragleave',e=>{if(!zone.contains(e.relatedTarget))zone.classList.remove('drag-over')});
+  zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('drag-over');const id=e.dataTransfer.getData('text/plain');if(!id||!projects.some(p=>p.id===id))return;const all=getFolders().map(f=>({...f,appIds:(f.appIds||[]).filter(x=>x!==id)}));const target=all.find(f=>f.id===folder.id);if(target&&!target.appIds.includes(id))target.appIds.push(id);saveFolders(all);render()});
+  zone.addEventListener('contextmenu',e=>{if(e.target.closest('.tile'))return;e.preventDefault();if(confirm('Удалить папку «'+folder.name+'»? Приложения останутся на рабочем столе.')){saveFolders(getFolders().filter(f=>f.id!==folder.id));render()}});
+  d.appendChild(zone);
  });
+ loose.forEach(p=>d.appendChild(makeAppTile(p)));
+ d.addEventListener('dragover',e=>e.preventDefault());
+ d.addEventListener('drop',e=>{if(e.target.closest('.folder-zone'))return;e.preventDefault();const id=e.dataTransfer.getData('text/plain');if(!id)return;saveFolders(getFolders().map(f=>({...f,appIds:(f.appIds||[]).filter(x=>x!==id)})));render()},{once:true});
 }
+
 function openProject(p){if(p.url)window.open(p.url,'_blank','noopener');else alert('Для проекта не указан url в project.json')}
 async function sync(){
  
@@ -111,6 +144,7 @@ async function sync(){
   projects=found;render();$('syncLabel').textContent='СИНХРОНИЗИРОВАНО';setStatus(`Найдено проектов: ${found.length}. Проверено ${new Date().toLocaleTimeString('ru-RU')}`);
  }catch(e){$('syncLabel').textContent='ОШИБКА СИНХРОНИЗАЦИИ';setStatus(e.message);console.error(e)}
 }
+$('createFolderBtn').onclick=()=>{const name=prompt('Название новой папки:');if(!name||!name.trim())return;const folders=getFolders();folders.push({id:'folder-'+Date.now(),name:name.trim(),appIds:[]});saveFolders(folders);render();setStatus('Папка создана — перетащи в неё приложения.')};
 $('syncBtn').onclick=sync;$('githubBtn').onclick=()=>window.open('https://github.com/Talodao05/Matthew-Hub','_blank','noopener');
 $('openMenu').onclick=()=>{if(selected)openProject(selected);$('menu').style.display='none'};
 $('visitMenu').onclick=()=>{if(selected)openProject(selected);$('menu').style.display='none'};
