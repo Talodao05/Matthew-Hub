@@ -1,7 +1,7 @@
 import { CROPS } from './config.js';
 import { state, persist, addBed } from './state.js';
 import { plantCrop, collectCrop } from './crops.js';
-import { render, updateGrowth } from './ui.js?v=0.1.2';
+import { render, updateGrowth } from './ui.js?v=0.1.3';
 
 let toastTimer;
 function notify(message) {
