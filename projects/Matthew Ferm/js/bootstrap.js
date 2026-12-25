@@ -1,4 +1,4 @@
-import { connectCloud } from '../../shared/cloud.js?v=0.1.4';
+import { connectCloud } from '../../shared/cloud.js?v=0.1.5';
 
 await connectCloud({
  appId:'ferm',
