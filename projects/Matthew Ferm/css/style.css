@@ -91,3 +91,8 @@ main{display:grid;grid-template-columns:270px minmax(0,1fr);grid-template-areas:
 @keyframes sprout{0%{transform:translateY(15px) scale(.2);opacity:0}65%{transform:translateY(-3px) scale(1.06);opacity:1}100%{transform:translateY(0) scale(var(--growth,.55));opacity:1}}
 @media(max-width:760px){.beds{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.bed,.empty-bed,.add-bed-card{height:174px;min-height:174px}.planted-slot{height:98px;min-height:98px}.crop-emoji{font-size:44px}}
 @media(prefers-reduced-motion:reduce){.crop-emoji{animation:none;transition:none}}
+
+
+/* v0.1.0 — prevent planted bed controls from being clipped */
+.bed.planted{height:230px;min-height:230px;overflow:visible}
+@media(max-width:760px){.bed.planted{height:216px;min-height:216px}}
