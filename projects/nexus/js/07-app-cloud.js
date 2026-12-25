@@ -659,7 +659,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     await app.db.open();
     const localSettings={...app.settings.data};
     const localDraft=localStorage.getItem('nexus_draft');
-    nexusCloudFiles=await import('../../shared/cloud.js?v=0.1.9');
+    nexusCloudFiles=await import('../shared/cloud.js?v=0.1.10');
     await nexusCloudFiles.connectCloud({
       appId:'nexus',storageKeys:['nexus_settings','nexus_draft'],
       exportExtra:user=>exportNexusCloud(app,user),
