@@ -560,7 +560,7 @@ function update(dt) {
   updateFishing(dt);
   updateCampfire(dt);
   updateStatuses(dt);
-  const sprintHeld = keys.has(binds.sprint);
+  const sprintHeld = keys.has(binds.sprint) || mobileInput.sprint;
   if (player.stamina <= 0) player.exhausted = true;
   else if (player.stamina >= 15) player.exhausted = false;
   player.sprinting = sprintHeld && !!getInputDir() && !player.exhausted && player.dashTime <= 0;
