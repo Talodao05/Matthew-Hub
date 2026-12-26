@@ -39,6 +39,7 @@ jobs:
           cd "projects/PATH OF MATTHEW/godot"
           mkdir -p release
           cp "build/PATH OF MATTHEW.exe" release/
+          cp "build/PATH OF MATTHEW.pck" release/
           cat > release/README.txt <<'EOF'
           PATH OF MATTHEW v0.2.0
           Распакуй архив в любую папку и запусти PATH OF MATTHEW.exe.
