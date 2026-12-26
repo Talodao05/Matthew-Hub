@@ -41,6 +41,13 @@
       "name": "LAST LIGHT",
       "type": "game",
       "icon": "🌒"
+    },
+    {
+      "id": "path-of-matthew",
+      "path": "PATH OF MATTHEW",
+      "name": "PATH OF MATTHEW",
+      "type": "game",
+      "icon": "⚔"
     }
   ]
 }
