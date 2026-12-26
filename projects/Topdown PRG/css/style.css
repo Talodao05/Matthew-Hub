@@ -643,3 +643,62 @@
   #fishBtn { display: flex; align-items: center; justify-content: center; padding: 0; }
   #fishBtn svg { width: 24px; height: 24px; display: block; }
   #mcloud-account{position:fixed;right:12px;top:12px;z-index:9998}
+
+
+/* ---------- Mobile / touch layout ---------- */
+html, body { width:100%; height:100%; height:100dvh; overscroll-behavior:none; }
+#game { position:fixed; inset:0; touch-action:none; }
+button, .slot, .prof-btn { -webkit-tap-highlight-color:transparent; }
+.mobile-stick, .mobile-actions { display:none; }
+@media (pointer: coarse) {
+  html, body { overflow:hidden; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  .mobile-stick, .mobile-actions { display:block; }
+  .mobile-stick {
+    position:fixed; z-index:24; left:max(14px, env(safe-area-inset-left)); bottom:max(18px, env(safe-area-inset-bottom));
+    width:124px; height:124px; border-radius:50%; border:1px solid rgba(210,225,245,.35);
+    background:rgba(20,27,36,.38); box-shadow:0 4px 18px rgba(0,0,0,.35); touch-action:none;
+  }
+  .mobile-stick::before { content:''; position:absolute; inset:28px; border:1px solid rgba(210,225,245,.14); border-radius:50%; }
+  .mobile-stick-knob { position:absolute; left:50%; top:50%; width:52px; height:52px; border-radius:50%; transform:translate(-50%,-50%); background:rgba(125,165,205,.62); border:1px solid rgba(225,240,255,.65); box-shadow:0 2px 8px rgba(0,0,0,.35); pointer-events:none; }
+  .mobile-actions { position:fixed; z-index:25; right:max(12px, env(safe-area-inset-right)); bottom:max(16px, env(safe-area-inset-bottom)); width:158px; height:158px; pointer-events:none; }
+  .mobile-action { position:absolute; width:52px; height:52px; border-radius:50%; padding:0; display:flex; align-items:center; justify-content:center; color:#f4f7fb; font:700 21px var(--font); border:1px solid rgba(225,235,250,.55); background:rgba(36,48,64,.78); box-shadow:0 3px 12px rgba(0,0,0,.38); touch-action:none; pointer-events:auto; }
+  .mobile-action.pressed { transform:scale(.92); background:rgba(100,150,205,.92); }
+  .mobile-interact { left:52px; top:53px; width:56px; height:56px; background:rgba(47,105,83,.88); }
+  .mobile-dash { right:0; top:53px; }
+  .mobile-spin { right:18px; top:0; }
+  .mobile-heal { left:0; top:0; }
+  .mobile-sprint { left:0; bottom:0; font-size:17px; }
+  .hotbar { bottom:calc(150px + env(safe-area-inset-bottom)); gap:4px; max-width:94vw; }
+  .hotbar .slot { width:clamp(34px, 9vw, 46px); height:clamp(34px, 9vw, 46px); }
+  .hotbar .slot svg { max-width:100%; max-height:100%; }
+  .bars { left:8px; top:calc(8px + env(safe-area-inset-top)); bottom:auto; transform:none; width:min(178px,46vw); padding:4px; gap:3px; }
+  .hud-cell { height:15px; } .hud-val { font-size:9px; }
+  .lvl-badge { min-width:29px; height:15px; font-size:9px; } .xp-track { height:10px; }
+  .coins, .quest, .skill-bar { display:none !important; }
+  .prof-btn { top:calc(8px + env(safe-area-inset-top)) !important; bottom:auto !important; width:36px; height:36px; font-size:18px; }
+  .prof-btn svg { width:21px; height:21px; }
+  .minimap { top:52px; right:8px; width:116px; height:78px; }
+  .mm-zoom { top:134px; right:8px; } .mm-btn { width:34px; height:32px; }
+  .toast { top:calc(48px + env(safe-area-inset-top)); max-width:76vw; text-align:center; }
+  .dialog { bottom:calc(172px + env(safe-area-inset-bottom)); width:min(540px,94vw); max-height:38dvh; overflow:auto; }
+  .profs-panel, .dungeons-panel { max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); width:96vw; }
+  .fish-ui { top:35%; min-width:0; width:min(340px,90vw); }
+  .panel { overscroll-behavior:contain; }
+  input, textarea, select { font-size:16px !important; }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  .minimap, .mm-zoom { display:none !important; }
+  .prof-btn { top:auto !important; bottom:calc(154px + env(safe-area-inset-bottom)) !important; }
+  #profBtn { right:10px !important; } #mapBtn { right:52px !important; } #fishBtn { right:94px !important; }
+  #dungeonBtn { right:136px !important; } #invBtn { right:178px !important; }
+  .bars { width:174px; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .mobile-stick { width:108px; height:108px; } .mobile-stick-knob { width:46px; height:46px; }
+  .mobile-actions { transform:scale(.88); transform-origin:bottom right; }
+  .hotbar { bottom:calc(10px + env(safe-area-inset-bottom)); left:50%; }
+  .hotbar .slot { width:38px; height:38px; }
+  .bars { width:160px; } .minimap { width:120px; height:82px; }
+  .dialog { bottom:calc(12px + env(safe-area-inset-bottom)); max-height:55dvh; }
+}
+@media (hover:none) { .prof-btn:hover, .mm-btn:hover { background:var(--slot-bg); } }
