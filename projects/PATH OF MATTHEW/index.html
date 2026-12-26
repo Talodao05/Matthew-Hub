@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d10">
+  <title>PATH OF MATTHEW</title>
+  <link rel="stylesheet" href="./style.css?v=0.1.0">
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="world" aria-label="Игровой мир"></canvas>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Path of Matthew">P<span>O</span>M</a>
+      <div class="location"><small>АКТ I · ПРИГРАНИЧЬЕ</small><strong>Пепельная низина</strong></div>
+      <div class="top-right"><span class="version">v0.1.0</span><button id="pause-btn" class="icon-btn" aria-label="Пауза">Ⅱ</button></div>
+    </header>
+    <section class="hero-panel panel">
+      <div class="hero-line"><div class="portrait">M</div><div class="hero-info"><strong>Изгнанник</strong><span>Уровень <b id="level">1</b> · Странник</span></div></div>
+      <div class="resource"><div class="resource-label"><span>ЖИЗНЬ</span><b id="hp-label">100 / 100</b></div><div class="track"><i id="hp-bar"></i></div></div>
+      <div class="resource mana"><div class="resource-label"><span>МАНА</span><b id="mana-label">40 / 40</b></div><div class="track"><i id="mana-bar"></i></div></div>
+      <div class="xp-row"><span>ОПЫТ</span><div class="xp-track"><i id="xp-bar"></i></div><b id="xp-label">0%</b></div>
+    </section>
+    <section class="quest panel"><small>ТЕКУЩАЯ ЦЕЛЬ</small><strong>Очистить пепельную низину</strong><span>Уничтожено тварей: <b id="kills">0</b> / 8</span></section>
+    <section class="bottom-ui">
+      <div class="orb-wrap"><div class="orb life-orb"><span id="orb-hp">100</span></div><small>ЖИЗНЬ</small></div>
+      <div class="skillbar">
+        <button class="skill active" id="attack" aria-label="Удар">⚔<kbd>ЛКМ</kbd></button>
+        <button class="skill" id="skill-q" aria-label="Вихрь">✦<kbd>Q</kbd></button>
+        <button class="skill" id="skill-w" aria-label="Рывок">➤<kbd>W</kbd></button>
+        <button class="skill potion" id="potion" aria-label="Зелье здоровья">♜<kbd>1</kbd></button>
+      </div>
+      <div class="orb-wrap"><div class="orb mana-orb"><span id="orb-mana">40</span></div><small>МАНА</small></div>
+    </section>
+    <div id="toast" class="toast" role="status"></div>
+    <div id="levelup" class="levelup hidden"><div>✧</div><strong>НОВЫЙ УРОВЕНЬ</strong><span>Ты стал сильнее. Путь продолжается.</span><button id="levelup-close">ПРОДОЛЖИТЬ</button></div>
+    <div id="pause" class="pause hidden"><strong>ПАУЗА</strong><span>Передышка среди пепла.</span><button id="resume">ВЕРНУТЬСЯ В МИР</button></div>
+    <div class="mobile-controls"><div id="joystick" class="joystick"><i></i></div><button id="mobile-hit">⚔</button><button id="mobile-skill">✦</button></div>
+    <footer>WASD — движение · ЛКМ / ПРОБЕЛ — атака · Q — вихрь · 1 — зелье</footer>
+  </main>
+  <script src="./game.js?v=0.1.0"></script>
+</body>
+</html>
