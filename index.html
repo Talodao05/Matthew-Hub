@@ -347,6 +347,12 @@ html[data-theme="light"] .actions .primary{background:#20242b;color:#fff;border-
   .dock button { flex-basis: 42px; width: 42px; min-width: 42px; height: 42px; }
 }
 
+
+/* v1.3.5 — prevent mobile folder rows from overlapping */
+@media (max-width: 600px) {
+  .desktop { grid-auto-rows: minmax(96px, auto); }
+}
+
 </style>
 </head>
 <body>
