@@ -128,7 +128,7 @@ function setupMobileControls() {
     const action = btn.dataset.mobileAction;
     btn.addEventListener('contextmenu', e => e.preventDefault());
     btn.addEventListener('pointerdown', e => {
-      e.preventDefault(); btn.classList.add('pressed');
+      e.preventDefault(); btn.classList.add('pressed'); try { btn.setPointerCapture(e.pointerId); } catch (_) {}
       if (action === 'sprint') mobileInput.sprint = true;
       else if (action === 'dash') tryDash();
       else if (action === 'spin') castSpin();
