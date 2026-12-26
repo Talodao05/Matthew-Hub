@@ -113,6 +113,65 @@ function detectBpm(samples,rate){
   while(bpm>180)bpm/=2;
   return Math.round(bpm);
 }
+
+function detectBpmSpectralFlux(samples,rate){
+  const size=2048,hop=512,bins=size/2,re=new Float32Array(size),im=new Float32Array(size);
+  const previous=new Float32Array(bins),onset=[];
+  for(let start=0;start+size<=samples.length;start+=hop){
+    for(let i=0;i<size;i++){
+      re[i]=samples[start+i]*(.5-.5*Math.cos(2*Math.PI*i/(size-1)));
+      im[i]=0;
+    }
+    fft(re,im);
+    let flux=0,total=0;
+    for(let bin=2;bin<bins;bin++){
+      const mag=Math.hypot(re[bin],im[bin]);
+      const weight=bin<12?.35:bin<90?1:bin<350?.8:.45;
+      flux+=Math.max(0,mag-previous[bin])*weight;
+      total+=mag*weight;
+      previous[bin]=mag;
+    }
+    onset.push(flux/Math.max(total,1e-8));
+  }
+  if(onset.length<Math.floor(rate/hop*8))return null;
+  const mean=onset.reduce((sum,value)=>sum+value,0)/onset.length;
+  for(let i=0;i<onset.length;i++)onset[i]=Math.max(0,onset[i]-mean);
+  const frameRate=rate/hop,minLag=Math.floor(frameRate*60/200),maxLag=Math.ceil(frameRate*60/55);
+  const scores=new Float64Array(maxLag+1);
+  for(let lag=minLag;lag<=maxLag;lag++){
+    let dot=0,left=0,right=0;
+    for(let i=lag;i<onset.length;i++){
+      const x=onset[i],y=onset[i-lag];
+      dot+=x*y;left+=x*x;right+=y*y;
+    }
+    scores[lag]=dot/Math.sqrt(Math.max(left*right,1e-16));
+  }
+  let bestLag=0,bestScore=-Infinity;
+  for(let lag=minLag;lag<=maxLag;lag++){
+    const score=scores[lag]+.28*(scores[lag*2]||0)+.12*(scores[lag*3]||0)+.04*(scores[lag*4]||0);
+    if(score>bestScore){bestScore=score;bestLag=lag}
+  }
+  if(!bestLag||bestScore<.015)return null;
+  const left=scores[bestLag-1]||0,center=scores[bestLag],right=scores[bestLag+1]||0;
+  const denom=left-2*center+right;
+  const offset=Math.abs(denom)>1e-12?.5*(left-right)/denom:0;
+  let bpm=60*frameRate/(bestLag+Math.max(-.5,Math.min(.5,offset)));
+  while(bpm<70)bpm*=2;
+  while(bpm>180)bpm/=2;
+  return Number.isFinite(bpm)?Math.round(bpm):null;
+}
+function detectFallbackBpm(samples,rate){
+  const segmentLength=Math.min(samples.length,rate*45);
+  const offsets=samples.length<=segmentLength?[0]:[0,Math.floor((samples.length-segmentLength)/2),samples.length-segmentLength];
+  const estimates=[];
+  for(const offset of [...new Set(offsets)]){
+    const segment=samples.subarray(offset,offset+segmentLength);
+    const bpm=detectBpmSpectralFlux(segment,rate)||detectBpm(segment,rate);
+    if(bpm)estimates.push(bpm);
+  }
+  return estimates.length?Math.round(median(estimates)):null;
+}
+
 /* Essentia.js (AGPL-3.0): loaded on demand; audio stays on this device. */
 const ESSENTIA_VERSION='0.1.3';
 let essentiaPromise=null;
@@ -231,18 +290,32 @@ async function analyzeTrack(track){
       mono[i]=value/channels;
     }
     let result;
+    let essentiaFailed=false;
     try{
       result=await analyzeWithEssentia(mono,rate);
     }catch(err){
+      essentiaFailed=true;
       console.warn('Essentia.js unavailable; using built-in analyzer:',err);
+      result={bpm:null,key:null,keyShort:null,confidence:0,engine:'Встроенный анализатор'};
+    }
+    // A successful key estimate does not guarantee that the rhythm algorithm
+    // returned a tempo. Always run the independent local BPM fallback if needed.
+    if(!result.bpm){
       const fallbackRate=22050,fallbackLength=Math.floor(buffer.duration*fallbackRate),fallback=new Float32Array(fallbackLength);
       for(let i=0;i<fallbackLength;i++){
         const pos=i*buffer.sampleRate/fallbackRate,index=Math.floor(pos),frac=pos-index;let value=0;
         for(let ch=0;ch<channels;ch++){const data=buffer.getChannelData(ch);value+=(data[index]||0)*(1-frac)+(data[Math.min(index+1,data.length-1)]||0)*frac}
         fallback[i]=value/channels;
       }
-      const fallbackKey=detectKey(fallback,fallbackRate);
-      result={bpm:detectBpm(fallback,fallbackRate),key:fallbackKey?.key||null,keyShort:fallbackKey?.keyShort||null,confidence:fallbackKey?.confidence||0,engine:'Встроенный анализатор'};
+      const fallbackBpm=detectFallbackBpm(fallback,fallbackRate);
+      if(fallbackBpm)result.bpm=fallbackBpm;
+      if(essentiaFailed){
+        const fallbackKey=detectKey(fallback,fallbackRate);
+        result.key=fallbackKey?.key||null;
+        result.keyShort=fallbackKey?.keyShort||null;
+        result.confidence=fallbackKey?.confidence||0;
+      }
+      result.engine=result.bpm?(essentiaFailed?'Встроенный анализатор':'Essentia.js + локальный BPM fallback'):result.engine;
     }
     if(!result.bpm&&!result.key)throw new Error('Не удалось определить BPM и тональность');
     const updated={...track,bpm:result.bpm||null,musicalKey:result.key||null,keyShort:result.keyShort||result.key||null,keyConfidence:result.confidence||0,analysisEngine:result.engine,analyzedAt:Date.now()};
