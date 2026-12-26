@@ -44,6 +44,8 @@ const actions={
   'edit-track':el=>openEditTrack(el.dataset.id),
   'delete-track':el=>deleteTrack(el.dataset.id),
   'clear-queue':()=>clearQueue(),
+  'analyze-track':el=>analyzeOne(el.dataset.id),
+  'analyze-library':()=>analyzeLibrary(),
     'hitmoz-favorite':el=>toggleHitmozFavorite(el.dataset.id),
   'hitmoz-retry':()=>hitmozSearchRun(hitmoz.query),
    'open-artist':el=>{currentArtistProfile=el.dataset.artist||'Неизвестный исполнитель';navigate('artist')},
@@ -115,6 +117,7 @@ function onSubmit(e){
 function onInput(e){
   const t=e.target;
   if(t.dataset&&t.dataset.songField){onSongField(t);return}
+  if(['bpmMin','bpmMax','keyFilter','analysisStatusFilter'].includes(t.id)){refreshAnalysisResults();return}
   if(t.id==='search'){hitmoz.query=t.value;if(state.page!=='search')navigate('search');clearTimeout(hitmoz.timer);hitmoz.timer=setTimeout(()=>hitmozSearchRun(t.value),400);return}
   if(t.id==='seek'||t.id==='homeSeek'){
     if(Number.isFinite(audio.duration)&&audio.duration>0)audio.currentTime=audio.duration*Number(t.value)/1000;

@@ -330,6 +330,7 @@ function renderView(resetScroll=false){
       case'playlists':v.innerHTML=renderPlaylists();break;
       case'playlist':v.innerHTML=renderPlaylistPage();break;
       case'search':v.innerHTML=renderSearch();break;
+      case'analysis':v.innerHTML=renderAnalysis();break;
        case'artist':v.innerHTML=renderArtist();break;
       case'queue':v.innerHTML=renderQueue();break;
       case'songs':v.innerHTML=renderSongs();break;
