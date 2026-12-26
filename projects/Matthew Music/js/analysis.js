@@ -1,0 +1,146 @@
+'use strict';
+
+/* ================= BPM & musical key analysis ================= */
+const KEY_NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const KEY_PROFILES={
+  major:[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],
+  minor:[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17],
+};
+let analysisRunning=false;
+
+function fft(re,im){
+  const n=re.length;
+  for(let i=1,j=0;i<n;i++){
+    let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;
+    if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}
+  }
+  for(let len=2;len<=n;len<<=1){
+    const a=-2*Math.PI/len,wr0=Math.cos(a),wi0=Math.sin(a);
+    for(let i=0;i<n;i+=len){
+      let wr=1,wi=0;
+      for(let j=0;j<len/2;j++){
+        const u=i+j,v=i+j+len/2,vr=re[v]*wr-im[v]*wi,vi=re[v]*wi+im[v]*wr;
+        re[v]=re[u]-vr;im[v]=im[u]-vi;re[u]+=vr;im[u]+=vi;
+        const next=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=next;
+      }
+    }
+  }
+}
+function correlation(a,b){
+  const ma=a.reduce((x,y)=>x+y,0)/a.length,mb=b.reduce((x,y)=>x+y,0)/b.length;
+  let num=0,da=0,db=0;
+  for(let i=0;i<a.length;i++){const x=a[i]-ma,y=b[i]-mb;num+=x*y;da+=x*x;db+=y*y}
+  return num/Math.sqrt((da||1)*(db||1));
+}
+function detectKey(samples,rate){
+  const size=4096,hop=Math.floor(rate*.25),re=new Float32Array(size),im=new Float32Array(size),chroma=new Float64Array(12);
+  let frames=0;
+  for(let start=0;start+size<samples.length;start+=hop){
+    let energy=0;
+    for(let i=0;i<size;i++){const w=.5-.5*Math.cos(2*Math.PI*i/(size-1));re[i]=samples[start+i]*w;im[i]=0;energy+=re[i]*re[i]}
+    if(energy<.0008)continue;
+    fft(re,im);
+    for(let bin=2;bin<size/2;bin++){
+      const f=bin*rate/size;if(f<55||f>2100)continue;
+      const midi=69+12*Math.log2(f/440),note=Math.round(midi),c=(note%12+12)%12;
+      if(Math.abs(midi-note)<.45)chroma[c]+=Math.hypot(re[bin],im[bin])/(1+bin*.001);
+    }
+    frames++;
+  }
+  if(!frames||chroma.every(x=>x===0))return null;
+  let best=null;
+  for(let root=0;root<12;root++)for(const mode of ['major','minor']){
+    const profile=KEY_PROFILES[mode].map((_,i)=>KEY_PROFILES[mode][(i-root+12)%12]);
+    const score=correlation(Array.from(chroma),profile);
+    if(!best||score>best.score)best={root,mode,score};
+  }
+  return {key:KEY_NAMES[best.root]+' '+best.mode,keyShort:KEY_NAMES[best.root]+(best.mode==='major'?'':'m'),confidence:Math.round(Math.max(0,best.score)*100)};
+}
+function detectBpm(samples,rate){
+  const hop=512,window=1024,env=[];
+  for(let start=0;start+window<samples.length;start+=hop){
+    let sum=0;for(let i=0;i<window;i++){const x=samples[start+i];sum+=x*x}
+    env.push(Math.sqrt(sum/window));
+  }
+  if(env.length<80)return null;
+  const onset=new Float32Array(env.length);
+  for(let i=1;i<env.length;i++)onset[i]=Math.max(0,env[i]-env[i-1]);
+  const mean=onset.reduce((a,b)=>a+b,0)/onset.length;
+  for(let i=0;i<onset.length;i++)onset[i]=Math.max(0,onset[i]-mean);
+  const frameRate=rate/hop,minLag=Math.floor(frameRate*60/200),maxLag=Math.ceil(frameRate*60/60);
+  let bestLag=0,bestScore=0;
+  for(let lag=minLag;lag<=maxLag;lag++){
+    let score=0;for(let i=lag;i<onset.length;i++)score+=onset[i]*onset[i-lag];
+    if(score>bestScore){bestScore=score;bestLag=lag}
+  }
+  if(!bestLag)return null;
+  let bpm=60*frameRate/bestLag;
+  while(bpm<70)bpm*=2;while(bpm>180)bpm/=2;
+  return Math.round(bpm);
+}
+async function analyzeTrack(track){
+  if(!track||!(track.blob instanceof Blob))throw new Error('Доступен анализ только для локальных аудиофайлов');
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtx)throw new Error('Web Audio API не поддерживается');
+  const ctx=new AudioCtx();
+  try{
+    const buffer=await ctx.decodeAudioData(await track.blob.arrayBuffer());
+    const rate=22050,length=Math.floor(buffer.duration*rate);
+    if(length<rate*8)throw new Error('Трек слишком короткий для анализа (нужно хотя бы 8 секунд)');
+    const mono=new Float32Array(length),channels=buffer.numberOfChannels;
+    for(let i=0;i<length;i++){
+      const pos=i*buffer.sampleRate/rate,index=Math.floor(pos),frac=pos-index;let value=0;
+      for(let ch=0;ch<channels;ch++){const data=buffer.getChannelData(ch);value+=(data[index]||0)*(1-frac)+(data[Math.min(index+1,data.length-1)]||0)*frac}
+      mono[i]=value/channels;
+    }
+    const bpm=detectBpm(mono,rate),key=detectKey(mono,rate);
+    if(!bpm&&!key)throw new Error('Не удалось определить BPM и тональность');
+    const updated={...track,bpm:bpm||null,musicalKey:key?.key||null,keyShort:key?.keyShort||null,keyConfidence:key?.confidence||0,analyzedAt:Date.now()};
+    await dbWrite([{put:updated}]);replaceTrack(updated);return updated;
+  }finally{ctx.close().catch(()=>{})}
+}
+function analysisRows(list){
+  if(!list.length)return emptyState('Ничего не найдено','Измени фильтры или добавь локальные аудиофайлы.');
+  return '<div class="table-wrap"><table class="track-table analysis-table"><thead><tr><th>#</th><th>Трек</th><th>BPM</th><th>Тональность</th><th>Действие</th></tr></thead><tbody>'+
+    list.map((t,i)=>'<tr data-row="'+esc(t.id)+'" data-idx="'+(i+1)+'"><td class="num">'+(i+1)+'</td><td><div class="track-primary">'+esc(t.title)+'</div><div class="track-secondary">'+esc(t.artist||'Локальный файл')+'</div></td><td class="analysis-value">'+(t.bpm||'—')+'</td><td class="analysis-value">'+esc(t.keyShort||'—')+'</td><td><button class="btn btn-ghost" data-action="analyze-track" data-id="'+esc(t.id)+'">'+(t.analyzedAt?'Повторить':'Анализировать')+'</button></td></tr>').join('')+
+    '</tbody></table></div>';
+}
+function renderAnalysis(){
+  const all=libraryOrder(),analyzed=all.filter(t=>t.bpm||t.musicalKey).length;
+  const keyOptions=KEY_NAMES.flatMap(k=>'<option value="'+k+' major">'+k+' major</option><option value="'+k+' minor">'+k+' minor</option>').join('');
+  return pageHead('BPM и тональность',analyzed+' из '+all.length+' треков проанализировано',
+    '<button class="btn btn-primary" data-action="analyze-library" '+(analysisRunning?'disabled':'')+'>Анализировать библиотеку</button>')+
+    '<section class="card analysis-controls"><div class="analysis-filter">'+
+    '<label class="field">BPM от<input id="bpmMin" class="analysis-input" type="number" min="40" max="240" placeholder="100"></label>'+
+    '<label class="field">BPM до<input id="bpmMax" class="analysis-input" type="number" min="40" max="240" placeholder="160"></label>'+
+    '<label class="field">Тональность<select id="keyFilter" class="select"><option value="">Любая</option>'+keyOptions+'</select></label>'+
+    '<label class="field">Статус<select id="analysisStatusFilter" class="select"><option value="all">Все треки</option><option value="analyzed">С анализом</option><option value="pending">Без анализа</option></select></label>'+
+    '</div><p class="hint" id="analysisProgress">'+(analysisRunning?'Идёт анализ…':'Анализ выполняется локально в браузере. Сейчас поддерживаются аудиофайлы из библиотеки.')+'</p></section>'+
+    '<div id="analysisResults">'+analysisRows(all)+'</div>';
+}
+function refreshAnalysisResults(){
+  const root=$('analysisResults');if(!root)return;
+  const min=Number($('bpmMin')?.value)||0,max=Number($('bpmMax')?.value)||Infinity,key=$('keyFilter')?.value||'',status=$('analysisStatusFilter')?.value||'all';
+  const list=libraryOrder().filter(t=>(!min||(t.bpm&&t.bpm>=min))&&(!Number.isFinite(max)||(t.bpm&&t.bpm<=max))&&(!key||t.musicalKey===key)&&(status==='all'||(status==='analyzed'?!!(t.bpm||t.musicalKey):!(t.bpm||t.musicalKey))));
+  root.innerHTML=analysisRows(list);
+}
+async function analyzeOne(id){
+  const track=state.byId.get(id);if(!track)return;
+  const progress=$('analysisProgress');if(progress)progress.textContent='Анализирую: '+track.title;
+  try{const result=await analyzeTrack(track);notify('Готово: '+(result.bpm||'—')+' BPM · '+(result.keyShort||'тональность не определена'))}
+  catch(err){console.warn(err);notify(err.message||'Ошибка анализа')}
+  refreshAnalysisResults();if(progress)progress.textContent='Анализ завершён. Результаты сохранены в библиотеке.';
+}
+async function analyzeLibrary(){
+  if(analysisRunning)return;
+  const list=libraryOrder().filter(t=>t.source==='local'&&t.blob instanceof Blob&&!(t.bpm&&t.musicalKey));
+  if(!list.length){notify('Нет локальных треков без анализа');return}
+  analysisRunning=true;renderView();let done=0,failed=0;
+  const progress=$('analysisProgress');
+  for(const track of list){
+    if(progress)progress.textContent='Анализ '+(done+failed+1)+' из '+list.length+': '+track.title;
+    try{await analyzeTrack(track);done++}catch(err){console.warn(err);failed++}
+    refreshAnalysisResults();
+  }
+  analysisRunning=false;renderView();notify('Анализ завершён: '+done+' успешно, '+failed+' пропущено');
+}
