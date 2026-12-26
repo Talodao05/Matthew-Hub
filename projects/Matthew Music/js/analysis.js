@@ -144,14 +144,61 @@ function normalizeEssentiaBpm(value){
   while(bpm>180)bpm/=2;
   return Math.round(bpm);
 }
+function validBpm(value){
+  const bpm=Number(value);
+  return Number.isFinite(bpm)&&bpm>=35&&bpm<=280?bpm:null;
+}
+function releaseEssentiaResult(result){
+  if(!result)return;
+  for(const value of Object.values(result)){
+    try{value?.delete?.()}catch(_){}
+  }
+}
+function median(values){
+  const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);
+  if(!sorted.length)return null;
+  const middle=Math.floor(sorted.length/2);
+  return sorted.length%2?sorted[middle]:(sorted[middle-1]+sorted[middle])/2;
+}
+function estimateEssentiaBpm(essentia,samples,rate){
+  const segmentLength=Math.min(samples.length,rate*45);
+  const offsets=samples.length<=segmentLength?[0]:[0,Math.max(0,Math.floor((samples.length-segmentLength)/2)),samples.length-segmentLength];
+  const estimates=[];
+  for(const offset of [...new Set(offsets)]){
+    const chunk=samples.subarray(offset,offset+segmentLength);
+    if(chunk.length<rate*10)continue;
+    const signal=essentia.arrayToVector(chunk);
+    let rhythm=null,percival=null;
+    try{
+      try{
+        rhythm=essentia.RhythmExtractor2013(signal,208,'multifeature',40);
+        const rhythmBpm=validBpm(rhythm?.bpm);
+        if(rhythmBpm)estimates.push(normalizeEssentiaBpm(rhythmBpm));
+      }catch(err){console.warn('RhythmExtractor2013 failed:',err)}
+      // RhythmExtractor2013 can return no tempo on sparse or syncopated material.
+      // PercivalBpmEstimator is an independent Essentia tempo estimator.
+      if(!rhythm||!validBpm(rhythm.bpm)){
+        try{
+          percival=essentia.PercivalBpmEstimator(signal,1024,2048,128,128,208,50,rate);
+          const percivalBpm=validBpm(percival?.bpm);
+          if(percivalBpm)estimates.push(normalizeEssentiaBpm(percivalBpm));
+        }catch(err){console.warn('PercivalBpmEstimator failed:',err)}
+      }
+    }finally{
+      releaseEssentiaResult(rhythm);
+      releaseEssentiaResult(percival);
+      try{signal.delete?.()}catch(_){}
+    }
+  }
+  return normalizeEssentiaBpm(median(estimates));
+}
 async function analyzeWithEssentia(samples,rate){
   const essentia=await getEssentia();
   const signal=essentia.arrayToVector(samples);
-  let rhythm=null,keyResult=null;
+  let keyResult=null;
   try{
-    rhythm=essentia.RhythmExtractor2013(signal,208,'multifeature',40);
+    const bpm=estimateEssentiaBpm(essentia,samples,rate);
     keyResult=essentia.KeyExtractor(signal,true,4096,2048,36,3500,60,40,0.0001,'bgate',rate);
-    const bpm=normalizeEssentiaBpm(rhythm.bpm);
     const tonic=String(keyResult.key||'').trim();
     const scale=String(keyResult.scale||'').toLowerCase().trim();
     const musicalKey=tonic&&['major','minor'].includes(scale)?tonic+' '+scale:null;
@@ -164,9 +211,8 @@ async function analyzeWithEssentia(samples,rate){
       engine:'Essentia.js '+ESSENTIA_VERSION
     };
   }finally{
-    for(const output of [rhythm?.ticks,rhythm?.estimates,rhythm?.bpmIntervals,signal]){
-      try{output?.delete?.()}catch(_){}
-    }
+    releaseEssentiaResult(keyResult);
+    try{signal.delete?.()}catch(_){}
   }
 }
 async function analyzeTrack(track){
