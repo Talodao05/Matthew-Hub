@@ -34,13 +34,6 @@
       "name": "MATTHEW FERM",
       "type": "game",
       "icon": "🌱"
-    },
-    {
-      "id": "matthew-survival",
-      "path": "Matthew Survival",
-      "name": "MATTHEW SURVIVAL",
-      "type": "game",
-      "icon": "🏕️"
     }
   ]
 }
