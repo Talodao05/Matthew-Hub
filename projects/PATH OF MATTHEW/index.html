@@ -1,43 +1,25 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0b0d10">
-  <title>PATH OF MATTHEW</title>
-  <link rel="stylesheet" href="./style.css?v=0.1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0d10">
+<title>PATH OF MATTHEW — Godot Edition</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 20%,#302b22,#111316 58%,#08090b);color:#eee8dc;font:15px system-ui,-apple-system,Segoe UI,sans-serif;display:grid;place-items:center;padding:24px}.card{width:min(680px,100%);padding:34px;border:1px solid #80694766;background:#111419df;box-shadow:0 25px 90px #0009}.eyebrow{color:#c6a36c;letter-spacing:3px;font-size:10px}.logo{font:700 clamp(34px,8vw,62px) Georgia,serif;letter-spacing:2px;margin:14px 0 4px}.logo span{color:#c6a36c}.sub{color:#aaa397;line-height:1.7;max-width:520px}.version{display:inline-block;margin:18px 0;padding:6px 10px;border:1px solid #80694766;color:#d4bd96;font-size:11px;letter-spacing:1px}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}a{display:inline-block;padding:13px 17px;text-decoration:none;font-weight:650;font-size:12px;letter-spacing:.7px}.primary{background:#b18d59;color:#17130d}.secondary{border:1px solid #66563d;color:#e7ddcc}.note{margin-top:24px;padding-top:18px;border-top:1px solid #ffffff16;color:#827f79;font-size:11px;line-height:1.7}.note b{color:#bda77f}
+</style>
 </head>
 <body>
-  <main id="game-shell">
-    <canvas id="world" aria-label="Игровой мир"></canvas>
-    <header class="topbar">
-      <a class="brand" href="#" aria-label="Path of Matthew">P<span>O</span>M</a>
-      <div class="location"><small>АКТ I · ПРИГРАНИЧЬЕ</small><strong>Пепельная низина</strong></div>
-      <div class="top-right"><span class="version">v0.1.0</span><button id="pause-btn" class="icon-btn" aria-label="Пауза">Ⅱ</button></div>
-    </header>
-    <section class="hero-panel panel">
-      <div class="hero-line"><div class="portrait">M</div><div class="hero-info"><strong>Изгнанник</strong><span>Уровень <b id="level">1</b> · Странник</span></div></div>
-      <div class="resource"><div class="resource-label"><span>ЖИЗНЬ</span><b id="hp-label">100 / 100</b></div><div class="track"><i id="hp-bar"></i></div></div>
-      <div class="resource mana"><div class="resource-label"><span>МАНА</span><b id="mana-label">40 / 40</b></div><div class="track"><i id="mana-bar"></i></div></div>
-      <div class="xp-row"><span>ОПЫТ</span><div class="xp-track"><i id="xp-bar"></i></div><b id="xp-label">0%</b></div>
-    </section>
-    <section class="quest panel"><small>ТЕКУЩАЯ ЦЕЛЬ</small><strong>Очистить пепельную низину</strong><span>Уничтожено тварей: <b id="kills">0</b> / 8</span></section>
-    <section class="bottom-ui">
-      <div class="orb-wrap"><div class="orb life-orb"><span id="orb-hp">100</span></div><small>ЖИЗНЬ</small></div>
-      <div class="skillbar">
-        <button class="skill active" id="attack" aria-label="Удар">⚔<kbd>ЛКМ</kbd></button>
-        <button class="skill" id="skill-q" aria-label="Вихрь">✦<kbd>Q</kbd></button>
-        <button class="skill" id="skill-w" aria-label="Рывок">➤<kbd>W</kbd></button>
-        <button class="skill potion" id="potion" aria-label="Зелье здоровья">♜<kbd>1</kbd></button>
-      </div>
-      <div class="orb-wrap"><div class="orb mana-orb"><span id="orb-mana">40</span></div><small>МАНА</small></div>
-    </section>
-    <div id="toast" class="toast" role="status"></div>
-    <div id="levelup" class="levelup hidden"><div>✧</div><strong>НОВЫЙ УРОВЕНЬ</strong><span>Ты стал сильнее. Путь продолжается.</span><button id="levelup-close">ПРОДОЛЖИТЬ</button></div>
-    <div id="pause" class="pause hidden"><strong>ПАУЗА</strong><span>Передышка среди пепла.</span><button id="resume">ВЕРНУТЬСЯ В МИР</button></div>
-    <div class="mobile-controls"><div id="joystick" class="joystick"><i></i></div><button id="mobile-hit">⚔</button><button id="mobile-skill">✦</button></div>
-    <footer>WASD — движение · ЛКМ / ПРОБЕЛ — атака · Q — вихрь · 1 — зелье</footer>
-  </main>
-  <script src="./game.js?v=0.1.0"></script>
+<main class="card">
+  <div class="eyebrow">A DARK FANTASY ACTION RPG</div>
+  <h1 class="logo">PATH OF <span>MATTHEW</span></h1>
+  <p class="sub">Игра переехала на Godot. Теперь это отдельное Windows-приложение с управлением мышью, изометрическим миром и собственной боевой системой. Исходники и сборка хранятся в GitHub.</p>
+  <div class="version">GODOT EDITION · v0.2.0</div>
+  <div class="actions">
+    <a class="primary" href="https://github.com/Talodao05/Matthew-Hub/releases/tag/path-of-matthew-latest">СКАЧАТЬ WINDOWS BUILD</a>
+    <a class="secondary" href="https://github.com/Talodao05/Matthew-Hub/tree/main/projects/PATH%20OF%20MATTHEW/godot">ИСХОДНЫЙ КОД</a>
+  </div>
+  <div class="note"><b>Первая сборка:</b> появится после успешного завершения GitHub Actions. Распакуй ZIP и запусти PATH OF MATTHEW.exe. Godot отдельно устанавливать не нужно. Управление: ЛКМ — движение/атака, ПКМ — движение, Q — вихрь, 1 — зелье.</div>
+</main>
 </body>
 </html>
