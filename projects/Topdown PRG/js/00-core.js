@@ -22,7 +22,7 @@ let worldInited = false;
 function resize() {
   VW = window.innerWidth;
   VH = window.innerHeight;
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  DPR = Math.min(window.devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.35 : 2);
   canvas.width = Math.round(VW * DPR);
   canvas.height = Math.round(VH * DPR);
   canvas.style.width = VW + 'px';
@@ -103,6 +103,57 @@ function setBind(action, code) {
   saveSettings();
 }
 const keys = new Set();
+const mobileInput = { x: 0, y: 0, sprint: false };
+function setupMobileControls() {
+  const stick = document.getElementById('mobileStick');
+  const knob = document.getElementById('mobileStickKnob');
+  if (!stick || !knob) return;
+  let pointerId = null;
+  const radius = 43;
+  const resetStick = () => { pointerId = null; mobileInput.x = 0; mobileInput.y = 0; knob.style.transform = 'translate(-50%, -50%)'; };
+  const moveStick = e => {
+    if (pointerId !== e.pointerId) return;
+    const r = stick.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const len = Math.hypot(dx, dy), scale = len > radius ? radius / len : 1;
+    const x = dx * scale, y = dy * scale;
+    mobileInput.x = x / radius; mobileInput.y = y / radius;
+    knob.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+  };
+  stick.addEventListener('pointerdown', e => { if (pointerId !== null) return; e.preventDefault(); pointerId = e.pointerId; stick.setPointerCapture(pointerId); moveStick(e); });
+  stick.addEventListener('pointermove', moveStick);
+  stick.addEventListener('pointerup', e => { if (e.pointerId === pointerId) resetStick(); });
+  stick.addEventListener('pointercancel', resetStick);
+  document.querySelectorAll('[data-mobile-action]').forEach(btn => {
+    const action = btn.dataset.mobileAction;
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault(); btn.classList.add('pressed');
+      if (action === 'sprint') mobileInput.sprint = true;
+      else if (action === 'dash') tryDash();
+      else if (action === 'spin') castSpin();
+      else if (action === 'heal') castHeal();
+      else if (action === 'interact') performInteract();
+    });
+    const release = () => { btn.classList.remove('pressed'); if (action === 'sprint') mobileInput.sprint = false; };
+    btn.addEventListener('pointerup', release); btn.addEventListener('pointercancel', release); btn.addEventListener('lostpointercapture', release);
+  });
+}
+function performInteract() {
+  const nearWater = POND && inLake(player.x, player.y, 60);
+  if (dialogOpen || (loc === 'surface' && (nearLumberjack() || nearBlacksmith() || (!nearWater && nearQuestNpc())))) toggleDialog();
+  else if (tryRitualCircle()) { /* ритуальный круг в доме */ }
+  else if (tryTeleStatue()) { /* статуя телепорта */ }
+  else if (tryAbandonedMine()) { /* заброшенная шахта */ }
+  else if (trySandMineExit()) { /* лестница наверх */ }
+  else if ((loc === 'surface' || loc === 'east') && talkVillager()) { /* реплика жителя */ }
+  else if (tryHome()) { /* дверь дома */ }
+  else if (tryTowerDoor()) { /* дверь башни магов */ }
+  else if (tryTowerLock()) { /* ворота комнаты босса */ }
+  else if (tryMineDoor()) { /* дверь в новую часть шахты */ }
+  else if (!tryGather() && !tryFurnace() && !tryCampfire() && !tryFish() && !tryScarf() && !tryCave()) toggleDialog();
+}
+setupMobileControls();
 window.addEventListener('keydown', e => {
   if (rebindAction) {
     // ждём новую клавишу для действия: Escape отменяет, цифры и Escape не назначаются
@@ -120,20 +171,7 @@ window.addEventListener('keydown', e => {
   if (e.code === binds.dash) tryDash();
   if (e.code === binds.spin) castSpin();
   if (e.code === binds.heal) castHeal();
-  if (e.code === binds.interact) {
-    const nearWater = POND && inLake(player.x, player.y, 60);
-    if (dialogOpen || (loc === 'surface' && (nearLumberjack() || nearBlacksmith() || (!nearWater && nearQuestNpc())))) toggleDialog();
-    else if (tryRitualCircle()) { /* ритуальный круг в доме */ }
-    else if (tryTeleStatue()) { /* статуя телепорта */ }
-    else if (tryAbandonedMine()) { /* заброшенная шахта */ }
-    else if (trySandMineExit()) { /* лестница наверх */ }
-    else if ((loc === 'surface' || loc === 'east') && talkVillager()) { /* реплика жителя */ }
-    else if (tryHome()) { /* дверь дома */ }
-    else if (tryTowerDoor()) { /* дверь башни магов */ }
-    else if (tryTowerLock()) { /* ворота комнаты босса */ }
-    else if (tryMineDoor()) { /* дверь в новую часть шахты */ }
-    else if (!tryGather() && !tryFurnace() && !tryCampfire() && !tryFish() && !tryScarf() && !tryCave()) toggleDialog();
-  }
+  if (e.code === binds.interact) performInteract();
   if (e.code === binds.furniture) tryFurnitureKey();
   if (e.code === binds.inventory) toggleInventory();
   if (e.code === binds.map) toggleMap();
@@ -156,5 +194,5 @@ window.addEventListener('keydown', e => {
   }
 });
 window.addEventListener('keyup', e => keys.delete(e.code));
-window.addEventListener('blur', () => { keys.clear(); mouseHeld = false; });
+window.addEventListener('blur', () => { keys.clear(); mouseHeld = false; mobileInput.x = 0; mobileInput.y = 0; mobileInput.sprint = false; });
 
