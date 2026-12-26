@@ -672,7 +672,7 @@ function render(){
  };
 }
 
-function openProject(p){if(p.url)window.open(p.url,'_blank','noopener');else alert('Для проекта не указан url в project.json')}
+function openProject(p){if(p.downloadUrl){window.location.assign(p.downloadUrl);return}if(p.url)window.open(p.url,'_blank','noopener');else alert('Для проекта не указан url в project.json')}
 async function sync(){
  
  setStatus('Синхронизация с GitHub…');
@@ -705,7 +705,7 @@ async function sync(){
    if(!path)return null;
    const encodedPath=path.split('/').filter(Boolean).map(encodeURIComponent).join('/');
    const url=item.url||`${pagesBase}/projects/${encodedPath}/index.html`;
-   return{id:String(item.id||path),name:String(item.name||path),url,icon:String(item.icon||""),type:String(item.type||'default'),version:String(item.version||'')};
+   return{id:String(item.id||path),name:String(item.name||path),url,downloadUrl:String(item.downloadUrl||''),icon:String(item.icon||""),type:String(item.type||'default'),version:String(item.version||'')};
   }).filter(Boolean);
   const order=JSON.parse(localStorage.getItem('md_order')||'[]');
   found.sort((a,b)=>{const ai=order.indexOf(a.id),bi=order.indexOf(b.id);return (ai<0?999:ai)-(bi<0?999:bi)});
