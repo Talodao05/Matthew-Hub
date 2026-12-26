@@ -26,6 +26,7 @@ var particles: Array[Dictionary] = []
 var decorations: Array[Dictionary] = []
 var camera_offset := Vector2.ZERO
 var toast_left := 0.0
+var is_paused := false
 
 var hud_level: Label
 var hud_hp: ProgressBar
@@ -48,6 +49,8 @@ func _ready() -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
+	if is_paused:
+		return
 	if toast_left > 0.0:
 		toast_left -= delta
 		if toast_left <= 0.0 and is_instance_valid(hud_toast):
@@ -78,7 +81,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_1:
 				_use_potion()
 			KEY_ESCAPE:
-				get_tree().paused = not get_tree().paused
+				is_paused = not is_paused
+				_show_toast("ПАУЗА" if is_paused else "ВОЗВРАЩЕНИЕ В ИГРУ")
 
 func _handle_world_click(world_mouse: Vector2) -> void:
 	var found := -1
@@ -473,7 +477,9 @@ func _draw_ground() -> void:
 				center + Vector2(55, 64), center + Vector2(0, 32)
 			])
 			draw_colored_polygon(points, color)
-			draw_polyline(points + PackedVector2Array([points[0]]), Color("#303129"), 1.0)
+			var outline := points.duplicate()
+			outline.append(points[0])
+			draw_polyline(outline, Color("#303129"), 1.0)
 
 func _draw_decorations() -> void:
 	for decor in decorations:
@@ -497,9 +503,10 @@ func _draw_decorations() -> void:
 			draw_line(pos + Vector2(7, -4) * scale_value, pos + Vector2(2, -18) * scale_value, Color("#4b493e"), 3.0 * scale_value)
 
 func draw_ellipse_shadow(center: Vector2, radius: Vector2) -> void:
-	draw_set_transform(center, 0.0, Vector2.ONE)
-	draw_colored_polygon(_ellipse_points(radius.x, radius.y), Color("#11130f88"))
-	draw_set_transform(Vector2.ZERO)
+	var points := _ellipse_points(radius.x, radius.y)
+	for i in range(points.size()):
+		points[i] += center
+	draw_colored_polygon(points, Color("#11130f88"))
 
 func _ellipse_points(rx: float, ry: float) -> PackedVector2Array:
 	var points := PackedVector2Array()
@@ -510,7 +517,7 @@ func _ellipse_points(rx: float, ry: float) -> PackedVector2Array:
 
 func _draw_enemy(enemy: Dictionary, selected: bool) -> void:
 	var pos: Vector2 = enemy.pos
-	draw_colored_polygon(_ellipse_points(19, 8).map(func(p): return p + pos + Vector2(0, 13)), Color("#11130fb0"))
+	draw_ellipse_shadow(pos + Vector2(0, 13), Vector2(19, 8))
 	if selected:
 		draw_arc(pos + Vector2(0, 7), 25.0, 0.0, TAU, 36, Color("#c5a36c"), 2.0)
 	var body_color := Color("#d3b78c") if float(enemy.hit_flash) > 0.0 else Color("#6e6253")
@@ -525,7 +532,7 @@ func _draw_enemy(enemy: Dictionary, selected: bool) -> void:
 func _draw_player() -> void:
 	var flash := invulnerability > 0.0
 	var pos := player_pos
-	draw_colored_polygon(_ellipse_points(20, 9).map(func(p): return p + pos + Vector2(0, 13)), Color("#11130fc9"))
+	draw_ellipse_shadow(pos + Vector2(0, 13), Vector2(20, 9))
 	draw_colored_polygon(PackedVector2Array([
 		pos + Vector2(-14, -2), pos + Vector2(-19, 22),
 		pos + Vector2(0, 30), pos + Vector2(18, 20), pos + Vector2(13, -2)
