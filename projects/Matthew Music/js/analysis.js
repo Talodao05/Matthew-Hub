@@ -113,6 +113,62 @@ function detectBpm(samples,rate){
   while(bpm>180)bpm/=2;
   return Math.round(bpm);
 }
+/* Essentia.js (AGPL-3.0): loaded on demand; audio stays on this device. */
+const ESSENTIA_VERSION='0.1.3';
+let essentiaPromise=null;
+function loadAnalysisScript(src){
+  return new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src=src;script.async=true;
+    script.onload=resolve;script.onerror=()=>reject(new Error('Не удалось загрузить модуль Essentia.js'));
+    document.head.appendChild(script);
+  });
+}
+async function getEssentia(){
+  if(!essentiaPromise){
+    essentiaPromise=(async()=>{
+      const base='https://cdn.jsdelivr.net/npm/essentia.js@'+ESSENTIA_VERSION+'/dist/';
+      await loadAnalysisScript(base+'essentia-wasm.web.min.js');
+      await loadAnalysisScript(base+'essentia.js-core.js');
+      if(typeof window.EssentiaWASM!=='function'||typeof window.Essentia!=='function')throw new Error('Essentia.js не инициализировалась');
+      const wasm=await window.EssentiaWASM();
+      return new window.Essentia(wasm);
+    })().catch(err=>{essentiaPromise=null;throw err});
+  }
+  return essentiaPromise;
+}
+function normalizeEssentiaBpm(value){
+  let bpm=Number(value);
+  if(!Number.isFinite(bpm)||bpm<=0)return null;
+  while(bpm<70)bpm*=2;
+  while(bpm>180)bpm/=2;
+  return Math.round(bpm);
+}
+async function analyzeWithEssentia(samples,rate){
+  const essentia=await getEssentia();
+  const signal=essentia.arrayToVector(samples);
+  let rhythm=null,keyResult=null;
+  try{
+    rhythm=essentia.RhythmExtractor2013(signal,208,'multifeature',40);
+    keyResult=essentia.KeyExtractor(signal,true,4096,2048,36,3500,60,40,0.0001,'bgate',rate);
+    const bpm=normalizeEssentiaBpm(rhythm.bpm);
+    const tonic=String(keyResult.key||'').trim();
+    const scale=String(keyResult.scale||'').toLowerCase().trim();
+    const musicalKey=tonic&&['major','minor'].includes(scale)?tonic+' '+scale:null;
+    const confidence=Number(keyResult.strength);
+    return {
+      bpm,
+      key:musicalKey,
+      keyShort:musicalKey,
+      confidence:Number.isFinite(confidence)?Math.round(Math.max(0,Math.min(1,confidence))*100):0,
+      engine:'Essentia.js '+ESSENTIA_VERSION
+    };
+  }finally{
+    for(const output of [rhythm?.ticks,rhythm?.estimates,rhythm?.bpmIntervals,signal]){
+      try{output?.delete?.()}catch(_){}
+    }
+  }
+}
 async function analyzeTrack(track){
   if(!track||!(track.blob instanceof Blob))throw new Error('Доступен анализ только для локальных аудиофайлов');
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
@@ -120,7 +176,7 @@ async function analyzeTrack(track){
   const ctx=new AudioCtx();
   try{
     const buffer=await ctx.decodeAudioData(await track.blob.arrayBuffer());
-    const rate=22050,length=Math.floor(buffer.duration*rate);
+    const rate=44100,length=Math.floor(buffer.duration*rate);
     if(length<rate*8)throw new Error('Трек слишком короткий для анализа (нужно хотя бы 8 секунд)');
     const mono=new Float32Array(length),channels=buffer.numberOfChannels;
     for(let i=0;i<length;i++){
@@ -128,9 +184,22 @@ async function analyzeTrack(track){
       for(let ch=0;ch<channels;ch++){const data=buffer.getChannelData(ch);value+=(data[index]||0)*(1-frac)+(data[Math.min(index+1,data.length-1)]||0)*frac}
       mono[i]=value/channels;
     }
-    const bpm=detectBpm(mono,rate),key=detectKey(mono,rate);
-    if(!bpm&&!key)throw new Error('Не удалось определить BPM и тональность');
-    const updated={...track,bpm:bpm||null,musicalKey:key?.key||null,keyShort:key?.keyShort||null,keyConfidence:key?.confidence||0,analyzedAt:Date.now()};
+    let result;
+    try{
+      result=await analyzeWithEssentia(mono,rate);
+    }catch(err){
+      console.warn('Essentia.js unavailable; using built-in analyzer:',err);
+      const fallbackRate=22050,fallbackLength=Math.floor(buffer.duration*fallbackRate),fallback=new Float32Array(fallbackLength);
+      for(let i=0;i<fallbackLength;i++){
+        const pos=i*buffer.sampleRate/fallbackRate,index=Math.floor(pos),frac=pos-index;let value=0;
+        for(let ch=0;ch<channels;ch++){const data=buffer.getChannelData(ch);value+=(data[index]||0)*(1-frac)+(data[Math.min(index+1,data.length-1)]||0)*frac}
+        fallback[i]=value/channels;
+      }
+      const fallbackKey=detectKey(fallback,fallbackRate);
+      result={bpm:detectBpm(fallback,fallbackRate),key:fallbackKey?.key||null,keyShort:fallbackKey?.keyShort||null,confidence:fallbackKey?.confidence||0,engine:'Встроенный анализатор'};
+    }
+    if(!result.bpm&&!result.key)throw new Error('Не удалось определить BPM и тональность');
+    const updated={...track,bpm:result.bpm||null,musicalKey:result.key||null,keyShort:result.keyShort||result.key||null,keyConfidence:result.confidence||0,analysisEngine:result.engine,analyzedAt:Date.now()};
     await dbWrite([{put:updated}]);replaceTrack(updated);return updated;
   }finally{ctx.close().catch(()=>{})}
 }
@@ -150,7 +219,7 @@ function renderAnalysis(){
     '<label class="field">BPM до<input id="bpmMax" class="analysis-input" type="number" min="40" max="240" placeholder="160"></label>'+
     '<label class="field">Тональность<select id="keyFilter" class="select"><option value="">Любая</option>'+keyOptions+'</select></label>'+
     '<label class="field">Статус<select id="analysisStatusFilter" class="select"><option value="all">Все треки</option><option value="analyzed">С анализом</option><option value="pending">Без анализа</option></select></label>'+
-    '</div><p class="hint" id="analysisProgress">'+(analysisRunning?'Идёт анализ…':'Анализ выполняется локально в браузере. Сейчас поддерживаются аудиофайлы из библиотеки.')+'</p></section>'+
+    '</div><p class="hint" id="analysisProgress">'+(analysisRunning?'Идёт анализ…':'Essentia.js анализирует локальные файлы прямо в браузере; аудио никуда не отправляется. Библиотека: AGPL-3.0 · <a href="https://github.com/MTG/essentia.js" target="_blank" rel="noopener">исходный код Essentia.js</a> · <a href="https://github.com/Talodao05/Matthew-Hub" target="_blank" rel="noopener">исходный код Matthew Music</a>.')+'</p></section>'+
     '<div id="analysisResults">'+analysisRows(all)+'</div>';
 }
 function refreshAnalysisResults(){
