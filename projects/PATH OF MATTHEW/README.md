@@ -1,6 +1,6 @@
 # PATH OF MATTHEW
 
-**Godot edition · v0.2.0**
+**Godot edition · v0.3.0**
 
 This repository folder contains the native Godot 4 project. The former browser prototype is no longer the main game; the Godot project is the source of truth going forward.
 
@@ -28,4 +28,4 @@ GitHub Actions also builds a portable Windows package whenever the Godot project
 
 ## Version
 
-v0.2.0 — first native Godot migration. The previous HTML prototype remains in the parent folder as a legacy reference and is not the active game.
+v0.3.0 — low-end PC performance optimization and portable Windows package fixes. The previous HTML prototype remains in the parent folder as a legacy reference and is not the active game.
