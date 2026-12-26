@@ -9176,7 +9176,18 @@ function draw() {
   const x0 = Math.max(0, camera.x), y0 = Math.max(0, camera.y);
   const x1 = Math.min(WORLD_W, camera.x + VW), y1 = Math.min(WORLD_H, camera.y + VH);
   if (x1 > x0 && y1 > y0) {
-    ctx.drawImage(loc === 'sandmine' ? SANDMINE.canvas : loc === 'mine' ? MINE.canvas : loc === 'home' ? HOME.canvas : loc === 'tower' ? TOWER_INT.room.canvas : loc === 'east' ? EAST.canvas : terrainCanvas, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+    const bgCanvas = loc === 'sandmine' ? SANDMINE.canvas : loc === 'mine' ? MINE.canvas : loc === 'home' ? HOME.canvas : loc === 'tower' ? TOWER_INT.room.canvas : loc === 'east' ? EAST.canvas : terrainCanvas;
+    // Поверхность и восточная поляна хранятся в половинном разрешении.
+    // Переводим мировые координаты камеры в реальные координаты исходной текстуры.
+    const scaledWorld = loc === 'surface' || loc === 'east';
+    const srcScaleX = scaledWorld ? bgCanvas.width / WORLD_W : 1;
+    const srcScaleY = scaledWorld ? bgCanvas.height / WORLD_H : 1;
+    ctx.drawImage(
+      bgCanvas,
+      x0 * srcScaleX, y0 * srcScaleY,
+      (x1 - x0) * srcScaleX, (y1 - y0) * srcScaleY,
+      x0, y0, x1 - x0, y1 - y0
+    );
   }
 
   for (const t of trail) {
