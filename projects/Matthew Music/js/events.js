@@ -58,6 +58,7 @@ const actions={
   'song-beat-play':()=>playSongBeat(),
   'song-loop':()=>toggleSongLoop(),
   'song-beat-upload':()=>$('beatInput').click(),
+  'song-beat-analyze':()=>analyzeSongBeat(),
   'song-copy':()=>copySongLyrics(),
   'song-export':()=>exportSongText(),
 };
