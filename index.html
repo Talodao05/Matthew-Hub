@@ -677,10 +677,11 @@ async function sync(){
  
  setStatus('Синхронизация с GitHub…');
  try{
+  const cacheBust=Date.now();
   const manifestUrls=[
-   `https://cdn.jsdelivr.net/gh/${config.owner}/${config.repo}@main/projects/desktop.json`,
-   `https://raw.githubusercontent.com/${config.owner}/${config.repo}/main/projects/desktop.json`,
-   `https://api.github.com/repos/${config.owner}/${config.repo}/contents/projects/desktop.json?ref=main`
+   `https://raw.githubusercontent.com/${config.owner}/${config.repo}/main/projects/desktop.json?refresh=${cacheBust}`,
+   `https://api.github.com/repos/${config.owner}/${config.repo}/contents/projects/desktop.json?ref=main&refresh=${cacheBust}`,
+   `https://cdn.jsdelivr.net/gh/${config.owner}/${config.repo}@main/projects/desktop.json?refresh=${cacheBust}`
   ];
   let manifest=null,lastError=null;
   for(const url of manifestUrls){
