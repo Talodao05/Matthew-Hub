@@ -21,15 +21,15 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Export Windows executable
-        working-directory: "projects/PATH OF MATTHEW/godot"
         run: |
+          cd "projects/PATH OF MATTHEW/godot"
           mkdir -p build
           godot --headless --path . --editor --quit
           godot --headless --path . --export-release "Windows Desktop" "build/PATH OF MATTHEW.exe"
 
       - name: Package portable build
-        working-directory: "projects/PATH OF MATTHEW/godot"
         run: |
+          cd "projects/PATH OF MATTHEW/godot"
           mkdir -p release
           cp "build/PATH OF MATTHEW.exe" release/
           cat > release/README.txt <<'EOF'
