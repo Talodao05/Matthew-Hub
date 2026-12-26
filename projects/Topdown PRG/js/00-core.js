@@ -120,7 +120,7 @@ function setupMobileControls() {
     mobileInput.x = x / radius; mobileInput.y = y / radius;
     knob.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
   };
-  stick.addEventListener('pointerdown', e => { if (pointerId !== null) return; e.preventDefault(); pointerId = e.pointerId; stick.setPointerCapture(pointerId); moveStick(e); });
+  stick.addEventListener('pointerdown', e => { if (pointerId !== null) return; e.preventDefault(); pointerId = e.pointerId; try { stick.setPointerCapture(pointerId); } catch (_) {} moveStick(e); });
   stick.addEventListener('pointermove', moveStick);
   stick.addEventListener('pointerup', e => { if (e.pointerId === pointerId) resetStick(); });
   stick.addEventListener('pointercancel', resetStick);
