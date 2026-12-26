@@ -175,6 +175,8 @@ function renderSongEditor(){
           <h2>Бит</h2>
           <div class="beat-name" title="${esc(beat?.title||'')}">${beat?esc(beat.title):'Бит не выбран'}</div>
           ${s.beatId&&!beat?'<p class="hint">Бит удалён из библиотеки. Выбери другой.</p>':''}
+          ${beat?'<div class="beat-analysis"><div><span class="muted small">BPM</span><strong>'+(beat.bpm||'—')+'</strong></div><div><span class="muted small">Тональность</span><strong>'+esc(beat.keyShort||'—')+'</strong></div></div>':''}
+          ${beat&&!(beat.bpm&&beat.musicalKey)&&beat.source==='local'?'<button class="btn btn-ghost" style="width:100%;margin:8px 0" data-action="song-beat-analyze">Определить BPM и тональность</button>':''}
           <div class="beat-actions">
             <button class="btn btn-primary" id="songBeatPlay" data-action="song-beat-play"></button>
             <button class="btn btn-ghost" id="songLoop" data-action="song-loop" title="Повторять бит">${ICON.repeat}<span>Цикл</span></button>
@@ -302,12 +304,35 @@ function toggleSongLoop(){
 async function onBeatFile(file){
   const s=currentSong();
   if(!s||!file)return;
+  const songId=s.id;
   const added=await importFiles([file]);
   if(!added.length)return;
   s.beatId=added[0].id;s.updatedAt=Date.now();
   saveSongs();
   renderView();
-  notify('Бит добавлен к песне');
+  notify('Бит добавлен. Определяю BPM и тональность…');
+  try{
+    const result=await analyzeTrack(added[0]);
+    if(state.songId===songId)renderView();
+    notify('Бит проанализирован: '+(result.bpm?result.bpm+' BPM':'BPM не определён')+' · '+(result.keyShort||'тональность не определена'));
+  }catch(err){
+    console.warn(err);
+    if(state.songId===songId)renderView();
+    notify('Бит загружен, но анализ не выполнен: '+(err.message||'ошибка'));
+  }
+}
+async function analyzeSongBeat(){
+  const s=currentSong(),beat=s?.beatId?getTrack(s.beatId):null;
+  if(!beat)return;
+  try{
+    notify('Анализирую бит…');
+    const result=await analyzeTrack(beat);
+    renderView();
+    notify('Результат: '+(result.bpm?result.bpm+' BPM':'BPM не определён')+' · '+(result.keyShort||'тональность не определена'));
+  }catch(err){
+    console.warn(err);
+    notify(err.message||'Не удалось проанализировать бит');
+  }
 }
 async function copySongLyrics(){
   const s=currentSong();
