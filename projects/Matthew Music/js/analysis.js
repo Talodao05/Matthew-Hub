@@ -33,49 +33,84 @@ function correlation(a,b){
   return num/Math.sqrt((da||1)*(db||1));
 }
 function detectKey(samples,rate){
-  const size=4096,hop=Math.floor(rate*.25),re=new Float32Array(size),im=new Float32Array(size),chroma=new Float64Array(12);
+  const size=8192,hop=Math.floor(rate*.5),re=new Float32Array(size),im=new Float32Array(size),chroma=new Float64Array(12);
   let frames=0;
   for(let start=0;start+size<samples.length;start+=hop){
     let energy=0;
     for(let i=0;i<size;i++){const w=.5-.5*Math.cos(2*Math.PI*i/(size-1));re[i]=samples[start+i]*w;im[i]=0;energy+=re[i]*re[i]}
-    if(energy<.0008)continue;
+    if(energy<.0005)continue;
     fft(re,im);
+    const frame=new Float64Array(12);
     for(let bin=2;bin<size/2;bin++){
-      const f=bin*rate/size;if(f<55||f>2100)continue;
+      const f=bin*rate/size;if(f<45||f>2500)continue;
       const midi=69+12*Math.log2(f/440),note=Math.round(midi),c=(note%12+12)%12;
-      if(Math.abs(midi-note)<.45)chroma[c]+=Math.hypot(re[bin],im[bin])/(1+bin*.001);
+      const cents=Math.abs(midi-note);
+      if(cents<.5){
+        const mag=Math.hypot(re[bin],im[bin]);
+        frame[c]+=mag*(1-.5*cents)/Math.sqrt(f/110);
+      }
     }
+    const total=frame.reduce((x,y)=>x+y,0);
+    if(total<1e-8)continue;
+    for(let i=0;i<12;i++)chroma[i]+=frame[i]/total;
     frames++;
   }
-  if(!frames||chroma.every(x=>x===0))return null;
-  let best=null;
+  if(frames<4||chroma.every(x=>x===0))return null;
+  const mean=chroma.reduce((a,b)=>a+b,0)/12;
+  const normalized=chroma.map(x=>x-mean);
+  let best=null,second=-Infinity;
   for(let root=0;root<12;root++)for(const mode of ['major','minor']){
     const profile=KEY_PROFILES[mode].map((_,i)=>KEY_PROFILES[mode][(i-root+12)%12]);
-    const score=correlation(Array.from(chroma),profile);
-    if(!best||score>best.score)best={root,mode,score};
+    const score=correlation(normalized,profile);
+    if(!best||score>best.score){second=best?.score??-Infinity;best={root,mode,score}}
+    else if(score>second)second=score;
   }
-  return {key:KEY_NAMES[best.root]+' '+best.mode,keyShort:KEY_NAMES[best.root]+(best.mode==='major'?'':'m'),confidence:Math.round(Math.max(0,best.score)*100)};
+  if(!best||best.score<.08)return null;
+  const modeName=best.mode==='major'?'major':'minor';
+  const keyName=KEY_NAMES[best.root];
+  return {key:keyName+' '+modeName,keyShort:keyName+' '+modeName,confidence:Math.round(Math.max(0,best.score)*100),modeConfidence:Math.round(Math.max(0,best.score-second)*100)};
 }
 function detectBpm(samples,rate){
-  const hop=512,window=1024,env=[];
-  for(let start=0;start+window<samples.length;start+=hop){
-    let sum=0;for(let i=0;i<window;i++){const x=samples[start+i];sum+=x*x}
-    env.push(Math.sqrt(sum/window));
+  const hop=256,size=1024,env=[];
+  let previous=0;
+  for(let start=0;start+size<samples.length;start+=hop){
+    let low=0,mid=0,high=0;
+    for(let i=0;i<size;i++){
+      const x=samples[start+i],w=.5-.5*Math.cos(2*Math.PI*i/(size-1)),v=x*w;
+      const band=i%3;
+      if(band===0)low+=v*v;else if(band===1)mid+=v*v;else high+=v*v;
+    }
+    const rms=Math.sqrt((low+mid+high)/size);
+    env.push(Math.max(0,rms-previous));previous=rms;
   }
-  if(env.length<80)return null;
-  const onset=new Float32Array(env.length);
-  for(let i=1;i<env.length;i++)onset[i]=Math.max(0,env[i]-env[i-1]);
-  const mean=onset.reduce((a,b)=>a+b,0)/onset.length;
-  for(let i=0;i<onset.length;i++)onset[i]=Math.max(0,onset[i]-mean);
-  const frameRate=rate/hop,minLag=Math.floor(frameRate*60/200),maxLag=Math.ceil(frameRate*60/60);
-  let bestLag=0,bestScore=0;
+  if(env.length<100)return null;
+  const mean=env.reduce((a,b)=>a+b,0)/env.length;
+  const onset=env.map(x=>Math.max(0,x-mean));
+  const frameRate=rate/hop,minLag=Math.floor(frameRate*60/200),maxLag=Math.ceil(frameRate*60/55);
+  const scores=new Float64Array(maxLag+1);
+  let max=0;
   for(let lag=minLag;lag<=maxLag;lag++){
-    let score=0;for(let i=lag;i<onset.length;i++)score+=onset[i]*onset[i-lag];
+    let score=0,energy=0;
+    for(let i=lag;i<onset.length;i++){score+=onset[i]*onset[i-lag];energy+=onset[i]*onset[i]}
+    scores[lag]=score/Math.max(1,energy);
+    if(scores[lag]>max)max=scores[lag];
+  }
+  if(max<1e-5)return null;
+  let bestLag=0,bestScore=-Infinity;
+  for(let lag=minLag;lag<=maxLag;lag++){
+    // A real beat normally repeats across multiple bars. Reward its subdivisions
+    // lightly, but keep the fundamental pulse more important than its multiples.
+    const score=scores[lag]+.32*(scores[lag*2]||0)+.14*(scores[lag*3]||0)+.06*(scores[lag*4]||0);
     if(score>bestScore){bestScore=score;bestLag=lag}
   }
   if(!bestLag)return null;
-  let bpm=60*frameRate/bestLag;
-  while(bpm<70)bpm*=2;while(bpm>180)bpm/=2;
+  // Parabolic interpolation reduces quantization error from the analysis hop.
+  const left=scores[bestLag-1]||0,center=scores[bestLag],right=scores[bestLag+1]||0;
+  const denom=left-2*center+right;
+  const offset=Math.abs(denom)>1e-12?.5*(left-right)/denom:0;
+  let bpm=60*frameRate/(bestLag+Math.max(-.5,Math.min(.5,offset)));
+  while(bpm<70)bpm*=2;
+  while(bpm>180)bpm/=2;
   return Math.round(bpm);
 }
 async function analyzeTrack(track){
