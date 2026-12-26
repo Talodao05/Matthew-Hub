@@ -1,0 +1,52 @@
+name: PATH OF MATTHEW — Windows build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "projects/PATH OF MATTHEW/godot/**"
+      - ".github/workflows/path-of-matthew-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  export-windows:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Export Windows executable
+        working-directory: "projects/PATH OF MATTHEW/godot"
+        run: |
+          mkdir -p build
+          godot --headless --path . --editor --quit
+          godot --headless --path . --export-release "Windows Desktop" "build/PATH OF MATTHEW.exe"
+
+      - name: Package portable build
+        working-directory: "projects/PATH OF MATTHEW/godot"
+        run: |
+          mkdir -p release
+          cp "build/PATH OF MATTHEW.exe" release/
+          cat > release/README.txt <<'EOF'
+          PATH OF MATTHEW v0.2.0
+          Распакуй архив в любую папку и запусти PATH OF MATTHEW.exe.
+          Дополнительная установка Godot не требуется.
+          Сохранения будут добавлены в следующих версиях.
+          EOF
+          cd release
+          zip -9 "../PATH-OF-MATTHEW-Windows.zip" *
+
+      - name: Publish latest portable build
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: path-of-matthew-latest
+          name: PATH OF MATTHEW — latest Windows build
+          prerelease: true
+          make_latest: false
+          files: "projects/PATH OF MATTHEW/godot/PATH-OF-MATTHEW-Windows.zip"
+          overwrite_files: true
