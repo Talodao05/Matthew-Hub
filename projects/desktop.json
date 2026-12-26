@@ -47,7 +47,8 @@
       "path": "PATH OF MATTHEW",
       "name": "PATH OF MATTHEW",
       "type": "game",
-      "icon": "⚔"
+      "icon": "⚔",
+      "downloadUrl": "https://github.com/Talodao05/Matthew-Hub/releases/download/path-of-matthew-latest/PATH-OF-MATTHEW-Windows.zip"
     }
   ]
 }
