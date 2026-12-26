@@ -1,9 +1,9 @@
 extends Node2D
 
-const GAME_VERSION := "v0.2.0"
+const GAME_VERSION := "v0.3.0"
 const WORLD_SIZE := Vector2(2600.0, 1900.0)
 const PLAYER_SPEED := 285.0
-const ENEMY_COUNT := 15
+const ENEMY_COUNT := 12
 
 var player_pos := WORLD_SIZE * 0.5
 var move_target := WORLD_SIZE * 0.5
@@ -26,6 +26,7 @@ var particles: Array[Dictionary] = []
 var decorations: Array[Dictionary] = []
 var camera_offset := Vector2.ZERO
 var toast_left := 0.0
+var hud_refresh_timer := 0.0
 var is_paused := false
 
 var hud_level: Label
@@ -63,7 +64,10 @@ func _process(delta: float) -> void:
 	camera_offset = player_pos - view_size * 0.5
 	camera_offset.x = clampf(camera_offset.x, 0.0, maxf(0.0, WORLD_SIZE.x - view_size.x))
 	camera_offset.y = clampf(camera_offset.y, 0.0, maxf(0.0, WORLD_SIZE.y - view_size.y))
-	_update_hud()
+	hud_refresh_timer -= delta
+	if hud_refresh_timer <= 0.0:
+		_update_hud()
+		hud_refresh_timer = 0.12
 	queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -269,7 +273,7 @@ func _spawn_enemy() -> void:
 func _make_decorations() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 8042026
-	for i in range(95):
+	for i in range(56):
 		decorations.append({
 			"pos": Vector2(rng.randf_range(35.0, WORLD_SIZE.x - 35.0), rng.randf_range(35.0, WORLD_SIZE.y - 35.0)),
 			"kind": rng.randi_range(0, 2),
@@ -280,7 +284,9 @@ func _clamp_world(point: Vector2) -> Vector2:
 	return Vector2(clampf(point.x, 25.0, WORLD_SIZE.x - 25.0), clampf(point.y, 25.0, WORLD_SIZE.y - 25.0))
 
 func _spawn_burst(at: Vector2, color: Color, count: int) -> void:
-	for i in range(count):
+	var available := maxi(0, 90 - particles.size())
+	var spawn_count := mini(count, available)
+	for i in range(spawn_count):
 		var angle := randf() * TAU
 		var speed := randf_range(35.0, 155.0)
 		particles.append({
@@ -463,10 +469,10 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 func _draw_ground() -> void:
-	var start_x := int(floor(camera_offset.x / 110.0)) - 2
-	var end_x := int(ceil((camera_offset.x + get_viewport_rect().size.x) / 110.0)) + 2
-	var start_y := int(floor(camera_offset.y / 64.0)) - 2
-	var end_y := int(ceil((camera_offset.y + get_viewport_rect().size.y) / 64.0)) + 2
+	var start_x := int(floor(camera_offset.x / 110.0)) - 1
+	var end_x := int(ceil((camera_offset.x + get_viewport_rect().size.x) / 110.0)) + 1
+	var start_y := int(floor(camera_offset.y / 64.0)) - 1
+	var end_y := int(ceil((camera_offset.y + get_viewport_rect().size.y) / 64.0)) + 1
 	for x in range(start_x, end_x):
 		for y in range(start_y, end_y):
 			var center := Vector2(float(x) * 110.0, float(y) * 64.0)
@@ -477,9 +483,6 @@ func _draw_ground() -> void:
 				center + Vector2(55, 64), center + Vector2(0, 32)
 			])
 			draw_colored_polygon(points, color)
-			var outline := points.duplicate()
-			outline.append(points[0])
-			draw_polyline(outline, Color("#303129"), 1.0)
 
 func _draw_decorations() -> void:
 	for decor in decorations:
@@ -503,17 +506,8 @@ func _draw_decorations() -> void:
 			draw_line(pos + Vector2(7, -4) * scale_value, pos + Vector2(2, -18) * scale_value, Color("#4b493e"), 3.0 * scale_value)
 
 func draw_ellipse_shadow(center: Vector2, radius: Vector2) -> void:
-	var points := _ellipse_points(radius.x, radius.y)
-	for i in range(points.size()):
-		points[i] += center
-	draw_colored_polygon(points, Color("#11130f88"))
-
-func _ellipse_points(rx: float, ry: float) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for i in range(20):
-		var angle := TAU * float(i) / 20.0
-		points.append(Vector2(cos(angle) * rx, sin(angle) * ry))
-	return points
+	# Cheap circular shadow: avoids rebuilding a 20-point ellipse every frame.
+	draw_circle(center, maxf(radius.x, radius.y) * 0.72, Color("#11130f88"))
 
 func _draw_enemy(enemy: Dictionary, selected: bool) -> void:
 	var pos: Vector2 = enemy.pos
