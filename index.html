@@ -176,6 +176,177 @@ html[data-theme="light"] .actions .primary{background:#20242b;color:#fff;border-
 .auth-logout{width:100%;margin-top:10px}
 .auth-card button:disabled{opacity:.55;cursor:wait}
 
+
+/* v1.3.4 — mobile layout and touch ergonomics */
+@media (max-width: 600px) {
+  html, body { min-height: 100%; }
+  body {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-bottom: env(safe-area-inset-bottom);
+    -webkit-overflow-scrolling: touch;
+  }
+  .top {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    height: 46px;
+    padding: 0 13px;
+    gap: 8px;
+  }
+  .brand { font-size: 11px; letter-spacing: 1.1px; white-space: nowrap; }
+  .topright { align-items: center; gap: 9px; }
+  #syncLabel, #appVersion { display: none; }
+  .cloud-account-btn { min-height: 34px; padding: 6px 10px; font-size: 10px; }
+  #clock { font-size: 12px; font-variant-numeric: tabular-nums; }
+  .desktop {
+    height: auto;
+    min-height: calc(100dvh - 46px);
+    overflow: visible;
+    grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+    grid-auto-rows: 96px;
+    justify-content: stretch;
+    justify-items: stretch;
+    align-content: start;
+    gap: 8px 5px;
+    padding: 17px 12px 132px;
+  }
+  .desktop > .tile {
+    width: 100%;
+    min-width: 0;
+    height: 92px;
+    grid-template-rows: 48px 34px;
+    gap: 5px;
+    padding: 3px 2px;
+    border-radius: 12px;
+    touch-action: manipulation;
+  }
+  .desktop > .tile .ico {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    border-radius: 14px;
+  }
+  .desktop > .tile .ico svg { width: 31px; height: 31px; }
+  .desktop > .tile span {
+    height: 34px;
+    font-size: 10px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .folder-zone {
+    grid-column: span 2;
+    grid-row: auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 150px;
+    padding: 9px;
+    gap: 7px;
+    border-radius: 14px;
+  }
+  .folder-head { font-size: 11px; }
+  .folder-apps { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 3px; }
+  .folder-apps .tile {
+    width: 100%;
+    min-width: 0;
+    height: 72px;
+    grid-template-rows: 40px 25px;
+    gap: 3px;
+  }
+  .folder-apps .ico {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .folder-apps .tile span { height: 25px; font-size: 9px; }
+  .dockwrap {
+    position: fixed;
+    z-index: 25;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    left: 50%;
+    width: max-content;
+    max-width: calc(100vw - 20px);
+  }
+  .dock {
+    gap: 7px;
+    padding: 8px;
+    border-radius: 17px;
+  }
+  .dock button {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    border-radius: 12px;
+    font-size: 19px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .status {
+    position: fixed;
+    z-index: 24;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-width: calc(100vw - 20px);
+    transform: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+    font-size: 10px;
+  }
+  .modalback {
+    align-items: flex-end;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+  .modal, .settings-modal {
+    width: 100%;
+    max-height: 88dvh;
+    overflow-y: auto;
+    padding: 19px 17px;
+    border-radius: 19px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .auth-back {
+    align-items: flex-end;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+  .auth-card {
+    width: 100%;
+    max-height: 90dvh;
+    overflow-y: auto;
+    padding: 21px 18px;
+    border-radius: 19px;
+    -webkit-overflow-scrolling: touch;
+  }
+  input, select, .setting-select { min-height: 44px; font-size: 16px; }
+  .actions button, .auth-actions button, .auth-logout { min-height: 44px; }
+  .menu {
+    position: fixed;
+    z-index: 40;
+    min-width: 205px;
+    max-width: calc(100vw - 24px);
+    padding: 7px;
+    border-radius: 14px;
+  }
+  .menu button { min-height: 44px; padding: 12px; font-size: 14px; }
+}
+@media (max-width: 360px) {
+  .top { padding: 0 9px; }
+  .brand { font-size: 10px; letter-spacing: .8px; }
+  .topright { gap: 6px; }
+  .desktop { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); padding-left: 9px; padding-right: 9px; }
+  .dock { gap: 5px; padding: 7px; }
+  .dock button { flex-basis: 42px; width: 42px; min-width: 42px; height: 42px; }
+}
+
 </style>
 </head>
 <body>
