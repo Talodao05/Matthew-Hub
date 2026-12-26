@@ -152,6 +152,27 @@ try {
    assert.deepEqual(topdownErrors, []);
    console.log('PASS Topdown RPG: split source + runtime bundle, canvas initialization, Matthew Cloud bootstrap, no page errors');
 
+   const mobileTopdown = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+   await mobileTopdown.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: 'const session={user:{id:"browser-test-user",email:"browser-test@example.com"}};const chain={select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:null}),upsert:async()=>({error:null})};const client={auth:{getSession:async()=>({data:{session},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},from:()=>Object.create(chain)};export function createClient(){return client;}' }));
+   const mobileErrors = [];
+   mobileTopdown.on('pageerror', error => mobileErrors.push(error.message));
+   await mobileTopdown.goto('http://127.0.0.1:4173/projects/Topdown%20PRG/', { waitUntil: 'networkidle' });
+   await mobileTopdown.waitForSelector('#mobileStick');
+   assert.notEqual(await mobileTopdown.locator('#mobileStick').evaluate(el => getComputedStyle(el).display), 'none');
+   assert.equal(await mobileTopdown.locator('[data-mobile-action]').count(), 5);
+   const stick = mobileTopdown.locator('#mobileStick');
+   const rect = await stick.boundingBox();
+   await stick.dispatchEvent('pointerdown', { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: rect.x + rect.width / 2, clientY: rect.y + rect.height / 2 });
+   await stick.dispatchEvent('pointermove', { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: rect.x + rect.width / 2 + 30, clientY: rect.y + rect.height / 2 });
+   assert.match(await mobileTopdown.locator('#mobileStickKnob').getAttribute('style'), /30px/);
+   await stick.dispatchEvent('pointerup', { pointerId: 7, pointerType: 'touch', isPrimary: true });
+   await mobileTopdown.locator('[data-mobile-action="sprint"]').dispatchEvent('pointerdown', { pointerId: 8, pointerType: 'touch', isPrimary: true });
+   assert.ok((await mobileTopdown.locator('[data-mobile-action="sprint"]').getAttribute('class')).includes('pressed'));
+   await mobileTopdown.locator('[data-mobile-action="sprint"]').dispatchEvent('pointerup', { pointerId: 8, pointerType: 'touch', isPrimary: true });
+   assert.deepEqual(mobileErrors, []);
+   console.log('PASS Topdown RPG mobile: touch HUD, virtual joystick, sprint button, no page errors');
+
+
 
   assert.deepEqual(nexusErrors, []);
   assert.deepEqual(musicErrors, []);
