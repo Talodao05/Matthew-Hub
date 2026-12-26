@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#090b12">
+<title>LAST LIGHT</title>
+<style>
+:root{color-scheme:dark;--bg:#090b12;--panel:#111724;--line:#263348;--cyan:#75e6dc;--muted:#8795a9}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#edf5ff;touch-action:none}
+#app{height:100%;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,#1a2940 0%,#090b12 65%)}
+header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #263348;letter-spacing:.16em;font-size:12px}
+.brand{font-weight:900}.brand b{color:var(--cyan)}#hud{display:flex;gap:15px;color:#a9b8cc;font-size:11px}.stat strong{color:#fff}
+main{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px}
+#frame{position:relative;width:min(100%,960px);aspect-ratio:16/9;max-height:100%;border:1px solid #34445a;box-shadow:0 22px 80px #000b;background:#080e18;overflow:hidden}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#070b12d9;padding:22px;text-align:center}
+.panel{max-width:470px}.eyebrow{color:var(--cyan);font-size:10px;letter-spacing:.3em}.panel h1{font-size:clamp(28px,6vw,58px);line-height:.95;margin:14px 0 12px;letter-spacing:-.07em}.panel p{color:#a8b6c8;line-height:1.7;font-size:12px}
+button{font:inherit;color:#eaf8ff;background:#172538;border:1px solid #3d5870;padding:12px 18px;letter-spacing:.12em;font-size:11px;cursor:pointer}button:active{transform:scale(.97)}.primary{background:var(--cyan);color:#071216;border-color:var(--cyan);font-weight:900}
+#bottom{height:86px;display:flex;align-items:center;justify-content:space-between;padding:8px max(16px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));border-top:1px solid #263348;color:#7f91a8;font-size:10px}
+#controls{display:flex;gap:8px;align-items:center}#controls button{width:52px;height:48px;padding:0;font-size:18px;border-radius:8px;touch-action:none;user-select:none}
+#hint{max-width:45%;line-height:1.5}
+@media(min-width:800px){#controls{opacity:.5}#bottom{height:58px}}
+@media(max-width:520px){header{height:48px;padding:0 12px}#hud{gap:8px;font-size:9px}main{padding:6px}#bottom{height:100px;align-items:flex-end}#hint{font-size:9px;max-width:38%}#controls button{width:48px;height:48px}}
+</style>
+</head>
+<body><div id="app">
+<header><div class="brand">M<span style="color:var(--cyan)">/</span><b>STUDIO</b></div><div id="hud"><span class="stat">HP <strong id="hp">3</strong></span><span class="stat">SCRAP <strong id="scrap">0</strong></span><span class="stat">SECTOR <strong>01</strong></span></div><div style="color:#71849d">v0.1</div></header>
+<main><div id="frame"><canvas id="game" width="960" height="540"></canvas><div id="overlay"><div class="panel"><div class="eyebrow">AN ORIGINAL 2D GAME</div><h1>LAST<br><span style="color:var(--cyan)">LIGHT</span></h1><p>Город давно выключил свет. Ты остался последним, кто ещё может добраться до станции.<br>Собирай детали. Не дай тьме себя догнать.</p><button class="primary" id="start">НАЧАТЬ НОЧЬ</button></div></div></div></main>
+<footer id="bottom"><div id="hint">WASD / стрелки — движение · SPACE — рывок<br>На телефоне используй кнопки справа.</div><div id="controls"><button data-key="left">←</button><button data-key="right">→</button><button data-key="jump">↑</button><button data-key="dash">✦</button></div></footer>
+</div>
+<script>
+(()=>{const c=document.querySelector('#game'),x=c.getContext('2d'),overlay=document.querySelector('#overlay'),hpEl=document.querySelector('#hp'),scrapEl=document.querySelector('#scrap');
+const W=960,H=540,keys={},world={floor:448,cam:0,player:{x:90,y:390,vx:0,vy:0,w:28,h:42,ground:false,hp:3,inv:0,dash:0,face:1},scrap:[],foes:[],parts:0,frame:0,running:false,won:false,dead:false};
+const platforms=[{x:0,y:448,w:620,h:92},{x:700,y:448,w:460,h:92},{x:1250,y:448,w:520,h:92},{x:1850,y:448,w:520,h:92},{x:420,y:350,w:130,h:18},{x:820,y:360,w:150,h:18},{x:1090,y:315,w:130,h:18},{x:1450,y:355,w:150,h:18},{x:1740,y:325,w:130,h:18},{x:2070,y:365,w:120,h:18}];
+const solids=platforms;
+for(let i=0;i<12;i++)world.scrap.push({x:260+i*175+(i%2)*35,y:390-(i%3)*65,r:8,taken:false});
+for(let i=0;i<5;i++)world.foes.push({x:570+i*390,y:410,w:30,h:38,dir:i%2?1:-1,min:520+i*390,max:690+i*390,alive:true});
+const reset=()=>{Object.assign(world,{cam:0,parts:0,frame:0,running:true,won:false,dead:false});Object.assign(world.player,{x:90,y:390,vx:0,vy:0,hp:3,inv:0,dash:0,face:1});world.scrap.forEach(a=>a.taken=false);world.foes.forEach(a=>a.alive=true);overlay.style.display='none';};
+document.querySelector('#start').onclick=reset;
+function rect(a,b,color){x.fillStyle=color;x.fillRect(Math.round(a),Math.round(b),arguments[3],arguments[4])}
+function hit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function end(win){world.running=false;world.won=win;overlay.style.display='flex';overlay.innerHTML='<div class="panel"><div class="eyebrow">'+(win?'SIGNAL RESTORED':'SIGNAL LOST')+'</div><h1>'+(win?'YOU MADE IT':'NIGHT<br>TAKES ALL')+'</h1><p>'+(win?'Ты добрался до станции. Но это только первый сектор.':'В темноте второй попытки никто не обещал.')+'<br>Собрано деталей: '+world.parts+'</p><button class="primary" id="again">'+(win?'ИГРАТЬ СНОВА':'ЕЩЁ ОДНА ПОПЫТКА')+'</button></div>';document.querySelector('#again').onclick=reset;}
+function update(){if(!world.running)return;const p=world.player;world.frame++;let dir=(keys.right?1:0)-(keys.left?1:0);if(dir){p.vx+=dir*.72;p.face=dir;}else p.vx*=.78;p.vx=Math.max(-4.5,Math.min(4.5,p.vx));if(keys.jump&&p.ground){p.vy=-11.8;p.ground=false;}if(keys.dash&&p.dash<=0){p.vx=p.face*12;p.dash=48;p.inv=12;}if(p.dash>0)p.dash--;p.vy=Math.min(13,p.vy+.55);let oldY=p.y;p.x+=p.vx;p.y+=p.vy;p.ground=false;
+for(const s of solids){if(p.x+p.w>s.x&&p.x<s.x+s.w&&oldY+p.h<=s.y&&p.y+p.h>=s.y&&p.vy>=0){p.y=s.y-p.h;p.vy=0;p.ground=true;}if(hit(p,s)&&oldY>=s.y+s.h-2&&p.vy<0){p.y=s.y+s.h;p.vy=0;}}
+p.x=Math.max(0,Math.min(2320,p.x));if(p.y>H+60){p.hp=0;end(false);}
+for(const a of world.scrap)if(!a.taken&&Math.hypot(p.x+14-a.x,p.y+20-a.y)<27){a.taken=true;world.parts++;scrapEl.textContent=world.parts;}
+for(const e of world.foes){if(!e.alive)continue;e.x+=e.dir*1.05;if(e.x<e.min||e.x>e.max)e.dir*=-1;if(hit(p,e)&&p.inv<=0){p.hp--;p.inv=80;p.vx=-p.face*6;p.vy=-5;hpEl.textContent=p.hp;if(p.hp<=0)end(false);}}
+if(p.inv>0)p.inv--;world.cam=Math.max(0,Math.min(2320-W,p.x-W*.35));if(p.x>2250&&world.parts>=8)end(true);}
+function draw(){x.clearRect(0,0,W,H);let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#101d31');g.addColorStop(1,'#090d16');x.fillStyle=g;x.fillRect(0,0,W,H);
+for(let i=0;i<55;i++){let sx=((i*173-world.cam*.22)%W+W)%W,sy=(i*71)%300;x.fillStyle=i%3?'#7893ae':'#8de8df';x.globalAlpha=.18+(i%4)*.08;x.fillRect(sx,sy,2,2);}x.globalAlpha=1;
+x.save();x.translate(-world.cam,0);
+for(let i=0;i<9;i++){let bx=i*300+30;x.fillStyle='#111c2b';x.fillRect(bx,210-(i%3)*25,120,238);for(let j=0;j<4;j++)for(let k=0;k<5;k++){x.fillStyle=(j*3+k+i)%4?'#263a4d':'#b1a36c';x.globalAlpha=.35;x.fillRect(bx+12+j*26,230+k*35,9,14);x.globalAlpha=1;}}
+for(const s of platforms){x.fillStyle='#27394b';x.fillRect(s.x,s.y,s.w,s.h);x.fillStyle='#557082';x.fillRect(s.x,s.y,s.w,5);x.fillStyle='#172333';for(let q=s.x+12;q<s.x+s.w;q+=32)x.fillRect(q,s.y+15,3,4);}
+for(const a of world.scrap)if(!a.taken){x.shadowColor='#75e6dc';x.shadowBlur=18;x.fillStyle='#75e6dc';x.beginPath();x.arc(a.x,a.y,7,0,7);x.fill();x.shadowBlur=0;}
+for(const e of world.foes)if(e.alive){x.fillStyle='#bd6670';x.fillRect(e.x,e.y,e.w,e.h);x.fillStyle='#f5c3a4';x.fillRect(e.x+6,e.y+8,5,4);x.fillRect(e.x+19,e.y+8,5,4);}
+const p=world.player;x.fillStyle='#75e6dc';if(p.inv&&Math.floor(world.frame/5)%2)x.globalAlpha=.3;x.fillRect(p.x,p.y,p.w,p.h);x.fillStyle='#d8fff9';x.fillRect(p.x+(p.face>0?18:5),p.y+10,5,5);x.fillStyle='#304c5b';x.fillRect(p.x+4,p.y+30,8,12);x.fillRect(p.x+18,p.y+30,7,12);x.globalAlpha=1;
+x.fillStyle='#d5e8f2';x.font='12px monospace';x.fillText('STATION  //  '+(world.parts<8?'POWER CELLS '+world.parts+'/8':'SIGNAL ONLINE'),2060,300);
+x.restore();if(world.running){x.fillStyle='#d8e7f1';x.font='11px monospace';x.fillText('NIGHT '+String(Math.floor(world.frame/60)).padStart(2,'0'),22,28);}}
+function loop(){update();draw();requestAnimationFrame(loop)}loop();
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp',' ','Space'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;if(e.key==='ArrowRight'||e.key==='d')keys.right=true;if(e.key==='ArrowUp'||e.key==='w'||e.key===' ')keys.jump=true;if(e.key==='Shift'||e.key==='x')keys.dash=true;});
+window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.left=false;if(e.key==='ArrowRight'||e.key==='d')keys.right=false;if(e.key==='ArrowUp'||e.key==='w'||e.key===' ')keys.jump=false;if(e.key==='Shift'||e.key==='x')keys.dash=false;});
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;const down=e=>{e.preventDefault();keys[k]=true;};const up=e=>{e.preventDefault();keys[k]=false;};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up);});
+})();
+</script></body></html>
