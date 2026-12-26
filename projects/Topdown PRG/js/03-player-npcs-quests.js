@@ -13,15 +13,16 @@ const camera = { x: 0, y: 0 };
 const trail = [];
 
 function getInputDir() {
-  if (dialogOpen || inventoryOpen || player.chopping) return null;
+  if (dialogOpen || inventoryOpen || settingsOpen || mapOpen || furnaceOpen || profOpen || cookOpen || workbenchOpen || chestOpen || ritualOpen || hugoShopOpen || player.chopping) return null;
   let dx = 0, dy = 0;
   if (keys.has(binds.up) || keys.has('ArrowUp'))    dy -= 1;
   if (keys.has(binds.down) || keys.has('ArrowDown'))  dy += 1;
   if (keys.has(binds.left) || keys.has('ArrowLeft'))  dx -= 1;
   if (keys.has(binds.right) || keys.has('ArrowRight')) dx += 1;
-  if (dx === 0 && dy === 0) return null;
+  dx += mobileInput.x; dy += mobileInput.y;
+  if (Math.abs(dx) < 0.12 && Math.abs(dy) < 0.12) return null;
   const len = Math.hypot(dx, dy);
-  return { x: dx / len, y: dy / len };
+  return { x: dx / Math.max(1, len), y: dy / Math.max(1, len) };
 }
 
 function tryDash() {
